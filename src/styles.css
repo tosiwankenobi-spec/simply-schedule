@@ -44,57 +44,87 @@
   --radius: 0.5rem;
 
   /* Verolane brand palette: deep forest green, circuit teal, mint, warm off-white */
+  --paper: #F8F7F4; /* hex fallback for older WebViews */
   --paper: oklch(0.972 0.005 95); /* #F8F7F4 */
+  --ink: #002E28; /* hex fallback for older WebViews */
   --ink: oklch(0.26 0.045 175); /* #002E28 deep forest */
+  --ember: #169B86; /* hex fallback for older WebViews */
   --ember: oklch(0.62 0.11 178); /* circuit teal */
+  --leaf: #58B575; /* hex fallback for older WebViews */
   --leaf: oklch(0.7 0.13 152); /* logo green */
+  --gold: #CDA037; /* hex fallback for older WebViews */
   --gold: oklch(0.73 0.13 85); /* restrained Verolane highlight */
 
   --background: var(--paper);
   --foreground: var(--ink);
 
+  --card: #FCFCF9; /* hex fallback for older WebViews */
   --card: oklch(0.99 0.003 95);
   --card-foreground: var(--ink);
 
+  --popover: #FCFCF9; /* hex fallback for older WebViews */
   --popover: oklch(0.99 0.003 95);
   --popover-foreground: var(--ink);
 
   --primary: var(--ink);
   --primary-foreground: var(--paper);
 
+  --secondary: #DFEBE5; /* hex fallback for older WebViews */
   --secondary: oklch(0.93 0.015 165);
   --secondary-foreground: var(--ink);
 
+  --muted: #E6EDE9; /* hex fallback for older WebViews */
   --muted: oklch(0.94 0.01 160);
+  --muted-foreground: #49615A; /* hex fallback for older WebViews */
   --muted-foreground: oklch(0.47 0.03 175);
 
   --accent: var(--ember);
+  --accent-foreground: #FCFCF9; /* hex fallback for older WebViews */
   --accent-foreground: oklch(0.99 0.003 95);
 
+  --destructive: #CC3336; /* hex fallback for older WebViews */
   --destructive: oklch(0.56 0.19 25);
   --destructive-foreground: var(--paper);
 
+  --border: #CEDBD5; /* hex fallback for older WebViews */
   --border: oklch(0.88 0.016 165);
+  --input: #D6E1DC; /* hex fallback for older WebViews */
   --input: oklch(0.9 0.014 165);
   --ring: var(--ember);
 }
 
 .dark {
+  --background: #021B15; /* hex fallback for older WebViews */
   --background: oklch(0.2 0.035 175);
+  --foreground: #EEF3EF; /* hex fallback for older WebViews */
   --foreground: oklch(0.96 0.008 150);
+  --card: #07251E; /* hex fallback for older WebViews */
   --card: oklch(0.24 0.038 175);
+  --card-foreground: #EEF3EF; /* hex fallback for older WebViews */
   --card-foreground: oklch(0.96 0.008 150);
+  --popover: #07251E; /* hex fallback for older WebViews */
   --popover: oklch(0.24 0.038 175);
+  --popover-foreground: #EEF3EF; /* hex fallback for older WebViews */
   --popover-foreground: oklch(0.96 0.008 150);
+  --primary: #EEF3EF; /* hex fallback for older WebViews */
   --primary: oklch(0.96 0.008 150);
+  --primary-foreground: #021B15; /* hex fallback for older WebViews */
   --primary-foreground: oklch(0.2 0.035 175);
+  --secondary: #143229; /* hex fallback for older WebViews */
   --secondary: oklch(0.29 0.04 172);
+  --secondary-foreground: #EEF3EF; /* hex fallback for older WebViews */
   --secondary-foreground: oklch(0.96 0.008 150);
+  --muted: #143229; /* hex fallback for older WebViews */
   --muted: oklch(0.29 0.04 172);
+  --muted-foreground: #9BB1A4; /* hex fallback for older WebViews */
   --muted-foreground: oklch(0.74 0.03 160);
+  --accent: #44B782; /* hex fallback for older WebViews */
   --accent: oklch(0.7 0.13 160);
+  --accent-foreground: #001611; /* hex fallback for older WebViews */
   --accent-foreground: oklch(0.18 0.035 175);
+  --border: #1E3C33; /* hex fallback for older WebViews */
   --border: oklch(0.33 0.04 172);
+  --input: #1E3C33; /* hex fallback for older WebViews */
   --input: oklch(0.33 0.04 172);
   --ring: var(--accent);
 }
@@ -123,6 +153,9 @@
 /* Subtle paper grain */
 .paper-grain {
   background-image:
+    radial-gradient(rgba(134, 175, 160, 0.22) 1px, transparent 1px),
+    radial-gradient(rgba(134, 175, 160, 0.16) 1px, transparent 1px);
+  background-image:
     radial-gradient(oklch(0.72 0.05 170 / 0.22) 1px, transparent 1px),
     radial-gradient(oklch(0.72 0.05 170 / 0.16) 1px, transparent 1px);
   background-size:
@@ -135,6 +168,9 @@
 
 /* Warm ambient wash used behind the Verolane command centre. */
 .verolane-wash {
+  background-image:
+    radial-gradient(circle at 82% 4%, rgba(179, 230, 196, 0.32), transparent 28rem),
+    radial-gradient(circle at 12% 80%, rgba(244, 235, 209, 0.42), transparent 24rem);
   background-image:
     radial-gradient(circle at 82% 4%, oklch(0.88 0.07 155 / 0.32), transparent 28rem),
     radial-gradient(circle at 12% 80%, oklch(0.94 0.035 90 / 0.42), transparent 24rem);

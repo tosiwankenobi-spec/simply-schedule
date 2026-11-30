@@ -143,7 +143,7 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
       <div className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid h-[4.75rem] grid-cols-5 border-t border-border/80 bg-paper/95 px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(0,46,40,0.06)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid h-[4.75rem] grid-cols-5 border-t border-border/80 bg-paper px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(0,46,40,0.06)] lg:hidden"
         aria-label="Mobile navigation"
       >
         {MOBILE_NAV.map((item) => (

@@ -64,6 +64,8 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [googleWaiting, setGoogleWaiting] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [verificationNotice, setVerificationNotice] = useState(
     verified ? "Email verified. Sign in to continue." : null,
   );
@@ -89,6 +91,12 @@ function AuthPage() {
     };
 
     const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setRecoveryMode(true);
+        setAuthError(null);
+        setVerificationNotice(null);
+        setPendingEmail(null);
+      }
       if (event === "SIGNED_IN" && verified) {
         window.setTimeout(continueAfterVerification, 0);
       }
@@ -122,6 +130,15 @@ function AuthPage() {
           },
         });
         if (error) throw error;
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          // Supabase returns an identity-less user (and sends no email) when the
+          // email is already registered. Say so instead of promising an email.
+          setAuthError(
+            "An account with this email already exists. Sign in, or use Forgot password below.",
+          );
+          setMode("signin");
+          return;
+        }
         if (!data.session) {
           setPendingEmail(normalizedEmail);
           setPassword("");
@@ -163,15 +180,65 @@ function AuthPage() {
     }
   }
 
+  async function handleForgotPassword() {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setAuthError("Enter your email above first, then choose Forgot password.");
+      return;
+    }
+    setLoading(true);
+    setAuthError(null);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      if (error) throw error;
+      toast.success("Password reset email sent");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not send password reset email";
+      setAuthError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSetNewPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setAuthError(null);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      setRecoveryMode(false);
+      setPassword("");
+      toast.success("Password updated. You are signed in.");
+      goNext();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not update password";
+      setAuthError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleGoogle() {
     setLoading(true);
     setAuthError(null);
     if (Capacitor.isNativePlatform()) {
       try {
         const { Browser } = await import("@capacitor/browser");
-        await Browser.open({ url: googleBrowserStartUrl(window.location.origin) });
+        const opened = await Promise.race([
+          Browser.open({ url: googleBrowserStartUrl(window.location.origin) }).then(() => true),
+          new Promise<false>((resolve) => window.setTimeout(() => resolve(false), 8000)),
+        ]);
+        if (!opened) throw new Error("browser-open-timeout");
+        setGoogleWaiting(true);
       } catch {
-        setAuthError("Couldn't open the secure browser. Please try again.");
+        setAuthError(
+          "Couldn't open the secure browser. Check that Chrome is enabled on this device, or use email sign-in below.",
+        );
       } finally { setLoading(false); }
       return;
     }
@@ -327,7 +394,48 @@ function AuthPage() {
             </div>
           ) : null}
 
-          {pendingEmail ? (
+          {recoveryMode ? (
+            <form onSubmit={handleSetNewPassword} className="mt-7 space-y-4">
+              <div>
+                <h3 className="font-serif text-2xl text-foreground">Set a new password</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  You followed a password reset link. Choose a new password to finish.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-password">New password</Label>
+                <div className="relative">
+                  <Input
+                    id="new-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 bg-background pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted-foreground">Use at least six characters.</p>
+              </div>
+              {authError ? (
+                <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {authError}
+                </p>
+              ) : null}
+              <Button type="submit" disabled={loading} className="h-11 w-full">
+                <span aria-live="polite">{loading ? "Please wait…" : "Update password"}</span>
+              </Button>
+            </form>
+          ) : pendingEmail ? (
             <div className="mt-7 space-y-5 text-center">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
                 <Mail className="h-6 w-6" />
@@ -427,10 +535,20 @@ function AuthPage() {
                   {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
                 </span>
               </Button>
+              {mode === "signin" ? (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleForgotPassword}
+                  className="w-full text-center text-sm font-medium text-accent hover:underline disabled:opacity-50"
+                >
+                  Forgot password?
+                </button>
+              ) : null}
             </form>
           )}
 
-          {!pendingEmail ? (
+          {!pendingEmail && !recoveryMode ? (
             <>
               <div className="relative my-6 text-center text-xs text-muted-foreground">
                 <span className="relative z-10 bg-card px-3">or continue with</span>
@@ -447,8 +565,20 @@ function AuthPage() {
                 <span className="mr-2 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
                   G
                 </span>
-                Continue with Google
+                {loading ? "Connecting…" : "Continue with Google"}
               </Button>
+              {googleWaiting ? (
+                <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
+                  Finish signing in in your browser, then return here.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setGoogleWaiting(false)}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    Use email instead
+                  </button>
+                </p>
+              ) : null}
             </>
           ) : null}
 
