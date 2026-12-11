@@ -28,6 +28,7 @@ export type Database = {
           user_id: string
           web_client_id: string | null
         }
+        ComputedFields: never
         Insert: {
           android_client_id?: string | null
           created_at?: string
@@ -70,6 +71,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           account_label?: string | null
@@ -139,6 +141,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_etag?: string | null
           calendar_event_id?: string | null
@@ -254,6 +257,7 @@ export type Database = {
           updated_at: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           appointment_id: string
           commitment_type: string
@@ -315,6 +319,7 @@ export type Database = {
           max_uses: number
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -352,6 +357,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -393,6 +399,7 @@ export type Database = {
           owner_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -424,6 +431,7 @@ export type Database = {
           restored_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_count?: number
           conflict_strategy?: string | null
@@ -464,6 +472,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_conflict_strategy?: string | null
@@ -502,6 +511,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acted_at?: string | null
           action_taken?: string | null
@@ -560,6 +570,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appointment_lead_min?: number[]
           created_at?: string
@@ -618,6 +629,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string
           calendar_id: string
@@ -655,6 +667,7 @@ export type Database = {
           provider: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_event_id: string
           calendar_id?: string | null
@@ -676,7 +689,7 @@ export type Database = {
       plan_runs: {
         Row: {
           applied_at: string
-          changes: Json
+          changes: NonNullable<Json>
           created_at: string
           id: string
           kind: string
@@ -688,9 +701,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -704,7 +718,7 @@ export type Database = {
         }
         Update: {
           applied_at?: string
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string
           id?: string
           kind?: string
@@ -728,6 +742,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -773,6 +788,7 @@ export type Database = {
           work_end: string
           work_start: string
         }
+        ComputedFields: never
         Insert: {
           break_every_min?: number
           break_length_min?: number
@@ -830,6 +846,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           annual_day?: number | null
@@ -883,6 +900,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string
           lock_key: string
@@ -908,6 +926,7 @@ export type Database = {
           message: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_id?: string | null
           created_at?: string
@@ -944,6 +963,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_sync_enabled?: boolean
           conflict_policy?: string
@@ -990,6 +1010,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calendar_id?: string | null
           created_at?: string
@@ -1041,6 +1062,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deadline?: string | null
@@ -1091,6 +1113,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_type: string
           created_at?: string
@@ -1146,6 +1169,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1174,7 +1198,7 @@ export type Database = {
         Args: { p_household_id: string }
         Returns: string
       }
-      delete_my_account: { Args: never; Returns: Json }
+      delete_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
       join_household: {
         Args: { p_display_name: string; p_invite_id: string }
         Returns: string
@@ -1197,7 +1221,7 @@ export type Database = {
         Args: { p_lock_key: string; p_token: string }
         Returns: boolean
       }
-      reset_learning_data: { Args: never; Returns: Json }
+      reset_learning_data: { Args: Record<PropertyKey, never>; Returns: Json }
       undo_plan_run: { Args: { p_run_id: string }; Returns: Json }
     }
     Enums: {
