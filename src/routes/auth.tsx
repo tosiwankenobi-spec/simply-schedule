@@ -7,9 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { CalendarDays, CheckCircle2, Eye, EyeOff, Mail, ShieldCheck, Sparkles } from "lucide-react";
-import { buildEmailVerificationRedirect, readAuthRedirectError } from "@/lib/auth-verification";
+import {
+  buildEmailVerificationRedirect,
+  isPasswordRecoveryRedirect,
+  readAuthRedirectError,
+} from "@/lib/auth-verification";
 import { Capacitor } from "@capacitor/core";
-import { googleBrowserStartUrl, googleReturnUrl, safeAuthNext } from "@/lib/google-auth-return";
+import { googleReturnUrl, safeAuthNext } from "@/lib/google-auth-return";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -64,7 +68,13 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
-  const [googleWaiting, setGoogleWaiting] = useState(false);
+  // Google OAuth through the Lovable broker signs in the external browser,
+  // not this WebView, and there is no native session handoff yet (see
+  // AUTHENTICATION.md). Presenting it as working in the Android app strands
+  // users on a disabled/waiting button, so the app offers email sign-in
+  // (Google-account users can set a password via Forgot password) until a
+  // reviewed one-time handoff ships in a native update.
+  const [isNativeApp] = useState(() => Capacitor.isNativePlatform());
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [verificationNotice, setVerificationNotice] = useState(
     verified ? "Email verified. Sign in to continue." : null,
@@ -77,6 +87,14 @@ function AuthPage() {
 
   useEffect(() => {
     let active = true;
+    const recoveryRedirect = isPasswordRecoveryRedirect(
+      window.location.search,
+      window.location.hash,
+    );
+    if (recoveryRedirect) {
+      setRecoveryMode(true);
+      setVerificationNotice(null);
+    }
     const redirectError = readAuthRedirectError(window.location.search, window.location.hash);
     if (redirectError) {
       setAuthError(redirectError);
@@ -102,9 +120,14 @@ function AuthPage() {
       }
     });
 
-    void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) continueAfterVerification();
-    });
+    // A recovery link creates a session before the new password is set.
+    // Navigating away here would discard the reset form, so only
+    // auto-continue for ordinary signed-in / verified visits.
+    if (!recoveryRedirect) {
+      void supabase.auth.getUser().then(({ data }) => {
+        if (data.user && active) continueAfterVerification();
+      });
+    }
 
     return () => {
       active = false;
@@ -146,7 +169,10 @@ function AuthPage() {
           return;
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
         if (error) throw error;
       }
       goNext();
@@ -193,7 +219,7 @@ function AuthPage() {
         redirectTo: `${window.location.origin}/auth`,
       });
       if (error) throw error;
-      toast.success("Password reset email sent");
+      toast.success("If an account exists for that email, a password reset link is on its way");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Could not send password reset email";
       setAuthError(message);
@@ -224,24 +250,14 @@ function AuthPage() {
   }
 
   async function handleGoogle() {
-    setLoading(true);
-    setAuthError(null);
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const { Browser } = await import("@capacitor/browser");
-        const opened = await Promise.race([
-          Browser.open({ url: googleBrowserStartUrl(window.location.origin) }).then(() => true),
-          new Promise<false>((resolve) => window.setTimeout(() => resolve(false), 8000)),
-        ]);
-        if (!opened) throw new Error("browser-open-timeout");
-        setGoogleWaiting(true);
-      } catch {
-        setAuthError(
-          "Couldn't open the secure browser. Check that Chrome is enabled on this device, or use email sign-in below.",
-        );
-      } finally { setLoading(false); }
+    if (isNativeApp) {
+      setAuthError(
+        "Google sign-in is not available in the Android app yet. Sign in with email below, or use Forgot password to set a password for your Google account email.",
+      );
       return;
     }
+    setLoading(true);
+    setAuthError(null);
     if (next) sessionStorage.setItem("chronos-google-next", next);
     else sessionStorage.removeItem("chronos-google-next");
     const result = await lovable.auth.signInWithOAuth("google", {
@@ -559,7 +575,7 @@ function AuthPage() {
                 type="button"
                 variant="outline"
                 onClick={handleGoogle}
-                disabled={loading}
+                disabled={loading || isNativeApp}
                 className="h-11 w-full bg-background"
               >
                 <span className="mr-2 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
@@ -567,16 +583,11 @@ function AuthPage() {
                 </span>
                 {loading ? "Connecting…" : "Continue with Google"}
               </Button>
-              {googleWaiting ? (
+              {isNativeApp ? (
                 <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
-                  Finish signing in in your browser, then return here.{" "}
-                  <button
-                    type="button"
-                    onClick={() => setGoogleWaiting(false)}
-                    className="font-medium text-accent hover:underline"
-                  >
-                    Use email instead
-                  </button>
+                  Google sign-in is not available in the Android app yet. Use email sign-in
+                  above — if you normally use Google, choose Forgot password to set a password
+                  for that email first.
                 </p>
               ) : null}
             </>

@@ -45,88 +45,135 @@
 
   /* Verolane brand palette: deep forest green, circuit teal, mint, warm off-white */
   --paper: #F8F7F4; /* hex fallback for older WebViews */
-  --paper: oklch(0.972 0.005 95); /* #F8F7F4 */
   --ink: #002E28; /* hex fallback for older WebViews */
-  --ink: oklch(0.26 0.045 175); /* #002E28 deep forest */
   --ember: #169B86; /* hex fallback for older WebViews */
-  --ember: oklch(0.62 0.11 178); /* circuit teal */
   --leaf: #58B575; /* hex fallback for older WebViews */
-  --leaf: oklch(0.7 0.13 152); /* logo green */
   --gold: #CDA037; /* hex fallback for older WebViews */
-  --gold: oklch(0.73 0.13 85); /* restrained Verolane highlight */
 
   --background: var(--paper);
   --foreground: var(--ink);
 
   --card: #FCFCF9; /* hex fallback for older WebViews */
-  --card: oklch(0.99 0.003 95);
   --card-foreground: var(--ink);
 
   --popover: #FCFCF9; /* hex fallback for older WebViews */
-  --popover: oklch(0.99 0.003 95);
   --popover-foreground: var(--ink);
 
   --primary: var(--ink);
   --primary-foreground: var(--paper);
 
   --secondary: #DFEBE5; /* hex fallback for older WebViews */
-  --secondary: oklch(0.93 0.015 165);
   --secondary-foreground: var(--ink);
 
   --muted: #E6EDE9; /* hex fallback for older WebViews */
-  --muted: oklch(0.94 0.01 160);
   --muted-foreground: #49615A; /* hex fallback for older WebViews */
-  --muted-foreground: oklch(0.47 0.03 175);
 
   --accent: var(--ember);
   --accent-foreground: #FCFCF9; /* hex fallback for older WebViews */
-  --accent-foreground: oklch(0.99 0.003 95);
 
   --destructive: #CC3336; /* hex fallback for older WebViews */
-  --destructive: oklch(0.56 0.19 25);
   --destructive-foreground: var(--paper);
 
   --border: #CEDBD5; /* hex fallback for older WebViews */
-  --border: oklch(0.88 0.016 165);
   --input: #D6E1DC; /* hex fallback for older WebViews */
-  --input: oklch(0.9 0.014 165);
   --ring: var(--ember);
 }
 
 .dark {
   --background: #021B15; /* hex fallback for older WebViews */
-  --background: oklch(0.2 0.035 175);
   --foreground: #EEF3EF; /* hex fallback for older WebViews */
-  --foreground: oklch(0.96 0.008 150);
   --card: #07251E; /* hex fallback for older WebViews */
-  --card: oklch(0.24 0.038 175);
   --card-foreground: #EEF3EF; /* hex fallback for older WebViews */
-  --card-foreground: oklch(0.96 0.008 150);
   --popover: #07251E; /* hex fallback for older WebViews */
-  --popover: oklch(0.24 0.038 175);
   --popover-foreground: #EEF3EF; /* hex fallback for older WebViews */
-  --popover-foreground: oklch(0.96 0.008 150);
   --primary: #EEF3EF; /* hex fallback for older WebViews */
-  --primary: oklch(0.96 0.008 150);
   --primary-foreground: #021B15; /* hex fallback for older WebViews */
-  --primary-foreground: oklch(0.2 0.035 175);
   --secondary: #143229; /* hex fallback for older WebViews */
-  --secondary: oklch(0.29 0.04 172);
   --secondary-foreground: #EEF3EF; /* hex fallback for older WebViews */
-  --secondary-foreground: oklch(0.96 0.008 150);
   --muted: #143229; /* hex fallback for older WebViews */
-  --muted: oklch(0.29 0.04 172);
   --muted-foreground: #9BB1A4; /* hex fallback for older WebViews */
-  --muted-foreground: oklch(0.74 0.03 160);
   --accent: #44B782; /* hex fallback for older WebViews */
-  --accent: oklch(0.7 0.13 160);
   --accent-foreground: #001611; /* hex fallback for older WebViews */
-  --accent-foreground: oklch(0.18 0.035 175);
   --border: #1E3C33; /* hex fallback for older WebViews */
-  --border: oklch(0.33 0.04 172);
   --input: #1E3C33; /* hex fallback for older WebViews */
-  --input: oklch(0.33 0.04 172);
   --ring: var(--accent);
+}
+
+/*
+ * Older Android WebViews (< Chrome 111) cannot parse oklch(). A hex line
+ * followed by an oklch() line does NOT fall back for custom properties:
+ * the oklch token stream wins, then fails at var() substitution time.
+ * Keep hex/rgb values as the base and apply oklch only where supported.
+ */
+@supports (color: oklch(0 0 0)) {
+  :root {
+    --paper: oklch(0.972 0.005 95);
+    --ink: oklch(0.26 0.045 175);
+    --ember: oklch(0.62 0.11 178);
+    --leaf: oklch(0.7 0.13 152);
+    --gold: oklch(0.73 0.13 85);
+    --card: oklch(0.99 0.003 95);
+    --popover: oklch(0.99 0.003 95);
+    --secondary: oklch(0.93 0.015 165);
+    --muted: oklch(0.94 0.01 160);
+    --muted-foreground: oklch(0.47 0.03 175);
+    --accent-foreground: oklch(0.99 0.003 95);
+    --destructive: oklch(0.56 0.19 25);
+    --border: oklch(0.88 0.016 165);
+    --input: oklch(0.9 0.014 165);
+  }
+
+  .dark {
+    --background: oklch(0.2 0.035 175);
+    --foreground: oklch(0.96 0.008 150);
+    --card: oklch(0.24 0.038 175);
+    --card-foreground: oklch(0.96 0.008 150);
+    --popover: oklch(0.24 0.038 175);
+    --popover-foreground: oklch(0.96 0.008 150);
+    --primary: oklch(0.96 0.008 150);
+    --primary-foreground: oklch(0.2 0.035 175);
+    --secondary: oklch(0.29 0.04 172);
+    --secondary-foreground: oklch(0.96 0.008 150);
+    --muted: oklch(0.29 0.04 172);
+    --muted-foreground: oklch(0.74 0.03 160);
+    --accent: oklch(0.7 0.13 160);
+    --accent-foreground: oklch(0.18 0.035 175);
+    --border: oklch(0.33 0.04 172);
+    --input: oklch(0.33 0.04 172);
+  }
+}
+
+/*
+ * Tailwind opacity utilities (bg-card/95, text-paper/60, ...) compile to
+ * color-mix(), also Chrome 111+. Without it those declarations are dropped,
+ * leaving transparent cards/nav and invisible text on older WebViews.
+ * Provide rgba equivalents for the surfaces used by auth and the app shell.
+ */
+@supports not (color: color-mix(in oklab, red 50%, transparent)) {
+  .bg-paper\/5 { background-color: rgba(248, 247, 244, 0.05); }
+  .bg-paper\/10 { background-color: rgba(248, 247, 244, 0.1); }
+  .bg-paper\/12 { background-color: rgba(248, 247, 244, 0.12); }
+  .bg-paper\/90 { background-color: rgba(248, 247, 244, 0.9); }
+  .bg-paper\/95 { background-color: rgba(248, 247, 244, 0.95); }
+  .text-paper\/40 { color: rgba(248, 247, 244, 0.4); }
+  .text-paper\/45 { color: rgba(248, 247, 244, 0.45); }
+  .text-paper\/50 { color: rgba(248, 247, 244, 0.5); }
+  .text-paper\/55 { color: rgba(248, 247, 244, 0.55); }
+  .text-paper\/60 { color: rgba(248, 247, 244, 0.6); }
+  .text-paper\/62 { color: rgba(248, 247, 244, 0.62); }
+  .text-paper\/65 { color: rgba(248, 247, 244, 0.65); }
+  .border-paper\/10 { border-color: rgba(248, 247, 244, 0.1); }
+  .bg-card\/95 { background-color: rgba(252, 252, 249, 0.95); }
+  .bg-secondary\/60 { background-color: rgba(223, 235, 229, 0.6); }
+  .bg-accent\/5 { background-color: rgba(22, 155, 134, 0.05); }
+  .bg-accent\/10 { background-color: rgba(22, 155, 134, 0.1); }
+  .bg-accent\/15 { background-color: rgba(22, 155, 134, 0.15); }
+  .bg-leaf\/10 { background-color: rgba(88, 181, 117, 0.1); }
+  .bg-leaf\/15 { background-color: rgba(88, 181, 117, 0.15); }
+  .border-leaf\/20 { border-color: rgba(88, 181, 117, 0.2); }
+  .border-gold\/35 { border-color: rgba(205, 160, 55, 0.35); }
+  .border-border\/80 { border-color: rgba(206, 219, 213, 0.8); }
+  .bg-destructive\/10 { background-color: rgba(204, 51, 54, 0.1); }
 }
 
 @layer base {
