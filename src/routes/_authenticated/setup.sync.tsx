@@ -20,16 +20,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import {
-  RefreshCw,
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  Trash2,
-  RotateCcw,
-  Smartphone,
-} from "lucide-react";
+import { RefreshCw, AlertTriangle, CheckCircle2, Info, Trash2, RotateCcw } from "lucide-react";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+import { SyncCentre } from "@/components/SyncCentre";
 
 export const Route = createFileRoute("/_authenticated/setup/sync")({
   component: SyncSetupPage,
@@ -151,22 +144,9 @@ function SyncSetupPage() {
           }
         />
 
-        <Card className="mt-8 rounded-2xl border-dashed bg-card/70">
-          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Smartphone className="h-5 w-5" /> Device calendars
-              </CardTitle>
-              <CardDescription>
-                In the installed mobile app, choose calendars and approve a read-only preview.
-                Chronos-V never changes the originals.
-              </CardDescription>
-            </div>
-            <Button asChild variant="outline">
-              <Link to="/setup/device-calendar">Manage device calendars</Link>
-            </Button>
-          </CardHeader>
-        </Card>
+        <div className="mt-8">
+          <SyncCentre />
+        </div>
 
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
           {/* Conflict resolution */}

@@ -144,17 +144,178 @@
 }
 
 /*
- * Tailwind opacity utilities (bg-card/95, text-paper/60, ...) compile to
- * color-mix(), also Chrome 111+. Without it those declarations are dropped,
- * leaving transparent cards/nav and invisible text on older WebViews.
- * Provide rgba equivalents for the surfaces used by auth and the app shell.
+ * Tailwind opacity utilities (bg-card/90, text-paper/60, border-border/70,
+ * ring-ring/50, hover:bg-accent/90, ...) compile to color-mix(), which is
+ * Chrome 111+. Older Android WebViews drop those declarations entirely,
+ * leaving transparent cards/nav, invisible text, and missing borders
+ * app-wide. This block is the rgba equivalent of every translucent
+ * utility used in src/ (audited 2026-12-17, including hover/focus/data
+ * variants), with .dark overrides where the token changes in dark mode.
+ * Regenerate by re-auditing src/ for /<opacity> utilities whenever new
+ * translucent classes are added.
  */
 @supports not (color: color-mix(in oklab, red 50%, transparent)) {
-  .bg-paper\/5 { background-color: rgba(248, 247, 244, 0.05); }
+  .bg-accent\/10 { background-color: rgba(22, 155, 134, 0.1); }
+  .dark .bg-accent\/10 { background-color: rgba(68, 183, 130, 0.1); }
+  .bg-accent\/15 { background-color: rgba(22, 155, 134, 0.15); }
+  .dark .bg-accent\/15 { background-color: rgba(68, 183, 130, 0.15); }
+  .bg-accent\/20 { background-color: rgba(22, 155, 134, 0.2); }
+  .dark .bg-accent\/20 { background-color: rgba(68, 183, 130, 0.2); }
+  .bg-accent\/5 { background-color: rgba(22, 155, 134, 0.05); }
+  .dark .bg-accent\/5 { background-color: rgba(68, 183, 130, 0.05); }
+  .bg-accent\/70 { background-color: rgba(22, 155, 134, 0.7); }
+  .dark .bg-accent\/70 { background-color: rgba(68, 183, 130, 0.7); }
+  .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.1); }
+  .bg-amber-500\/5 { background-color: rgba(245, 158, 11, 0.05); }
+  .bg-background\/60 { background-color: rgba(248, 247, 244, 0.6); }
+  .dark .bg-background\/60 { background-color: rgba(2, 27, 21, 0.6); }
+  .bg-black\/80 { background-color: rgba(0, 0, 0, 0.8); }
+  .bg-card\/40 { background-color: rgba(252, 252, 249, 0.4); }
+  .dark .bg-card\/40 { background-color: rgba(7, 37, 30, 0.4); }
+  .bg-card\/45 { background-color: rgba(252, 252, 249, 0.45); }
+  .dark .bg-card\/45 { background-color: rgba(7, 37, 30, 0.45); }
+  .bg-card\/50 { background-color: rgba(252, 252, 249, 0.5); }
+  .dark .bg-card\/50 { background-color: rgba(7, 37, 30, 0.5); }
+  .bg-card\/60 { background-color: rgba(252, 252, 249, 0.6); }
+  .dark .bg-card\/60 { background-color: rgba(7, 37, 30, 0.6); }
+  .bg-card\/70 { background-color: rgba(252, 252, 249, 0.7); }
+  .dark .bg-card\/70 { background-color: rgba(7, 37, 30, 0.7); }
+  .bg-card\/75 { background-color: rgba(252, 252, 249, 0.75); }
+  .dark .bg-card\/75 { background-color: rgba(7, 37, 30, 0.75); }
+  .bg-card\/80 { background-color: rgba(252, 252, 249, 0.8); }
+  .dark .bg-card\/80 { background-color: rgba(7, 37, 30, 0.8); }
+  .bg-card\/90 { background-color: rgba(252, 252, 249, 0.9); }
+  .dark .bg-card\/90 { background-color: rgba(7, 37, 30, 0.9); }
+  .bg-card\/95 { background-color: rgba(252, 252, 249, 0.95); }
+  .dark .bg-card\/95 { background-color: rgba(7, 37, 30, 0.95); }
+  .bg-destructive\/10 { background-color: rgba(204, 51, 54, 0.1); }
+  .bg-destructive\/5 { background-color: rgba(204, 51, 54, 0.05); }
+  .bg-destructive\/70 { background-color: rgba(204, 51, 54, 0.7); }
+  .bg-ember\/10 { background-color: rgba(22, 155, 134, 0.1); }
+  .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.1); }
+  .bg-emerald-500\/5 { background-color: rgba(16, 185, 129, 0.05); }
+  .bg-gold\/10 { background-color: rgba(205, 160, 55, 0.1); }
+  .bg-leaf\/10 { background-color: rgba(88, 181, 117, 0.1); }
+  .bg-leaf\/15 { background-color: rgba(88, 181, 117, 0.15); }
+  .bg-leaf\/20 { background-color: rgba(88, 181, 117, 0.2); }
+  .bg-muted-foreground\/40 { background-color: rgba(73, 97, 90, 0.4); }
+  .dark .bg-muted-foreground\/40 { background-color: rgba(155, 177, 164, 0.4); }
+  .bg-muted\/30 { background-color: rgba(230, 237, 233, 0.3); }
+  .dark .bg-muted\/30 { background-color: rgba(20, 50, 41, 0.3); }
+  .bg-muted\/40 { background-color: rgba(230, 237, 233, 0.4); }
+  .dark .bg-muted\/40 { background-color: rgba(20, 50, 41, 0.4); }
+  .bg-muted\/50 { background-color: rgba(230, 237, 233, 0.5); }
+  .dark .bg-muted\/50 { background-color: rgba(20, 50, 41, 0.5); }
   .bg-paper\/10 { background-color: rgba(248, 247, 244, 0.1); }
   .bg-paper\/12 { background-color: rgba(248, 247, 244, 0.12); }
+  .bg-paper\/5 { background-color: rgba(248, 247, 244, 0.05); }
   .bg-paper\/90 { background-color: rgba(248, 247, 244, 0.9); }
   .bg-paper\/95 { background-color: rgba(248, 247, 244, 0.95); }
+  .bg-paper\/\[0\.04\] { background-color: rgba(248, 247, 244, 0.04); }
+  .bg-primary\/10 { background-color: rgba(0, 46, 40, 0.1); }
+  .dark .bg-primary\/10 { background-color: rgba(238, 243, 239, 0.1); }
+  .bg-primary\/20 { background-color: rgba(0, 46, 40, 0.2); }
+  .dark .bg-primary\/20 { background-color: rgba(238, 243, 239, 0.2); }
+  .bg-secondary\/20 { background-color: rgba(223, 235, 229, 0.2); }
+  .dark .bg-secondary\/20 { background-color: rgba(20, 50, 41, 0.2); }
+  .bg-secondary\/25 { background-color: rgba(223, 235, 229, 0.25); }
+  .dark .bg-secondary\/25 { background-color: rgba(20, 50, 41, 0.25); }
+  .bg-secondary\/30 { background-color: rgba(223, 235, 229, 0.3); }
+  .dark .bg-secondary\/30 { background-color: rgba(20, 50, 41, 0.3); }
+  .bg-secondary\/40 { background-color: rgba(223, 235, 229, 0.4); }
+  .dark .bg-secondary\/40 { background-color: rgba(20, 50, 41, 0.4); }
+  .bg-secondary\/50 { background-color: rgba(223, 235, 229, 0.5); }
+  .dark .bg-secondary\/50 { background-color: rgba(20, 50, 41, 0.5); }
+  .bg-secondary\/60 { background-color: rgba(223, 235, 229, 0.6); }
+  .dark .bg-secondary\/60 { background-color: rgba(20, 50, 41, 0.6); }
+  .bg-secondary\/70 { background-color: rgba(223, 235, 229, 0.7); }
+  .dark .bg-secondary\/70 { background-color: rgba(20, 50, 41, 0.7); }
+  .bg-secondary\/80 { background-color: rgba(223, 235, 229, 0.8); }
+  .dark .bg-secondary\/80 { background-color: rgba(20, 50, 41, 0.8); }
+  .border-accent\/30 { border-color: rgba(22, 155, 134, 0.3); }
+  .dark .border-accent\/30 { border-color: rgba(68, 183, 130, 0.3); }
+  .border-accent\/40 { border-color: rgba(22, 155, 134, 0.4); }
+  .dark .border-accent\/40 { border-color: rgba(68, 183, 130, 0.4); }
+  .border-accent\/50 { border-color: rgba(22, 155, 134, 0.5); }
+  .dark .border-accent\/50 { border-color: rgba(68, 183, 130, 0.5); }
+  .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.3); }
+  .border-amber-500\/40 { border-color: rgba(245, 158, 11, 0.4); }
+  .border-amber-500\/50 { border-color: rgba(245, 158, 11, 0.5); }
+  .border-border\/50 { border-color: rgba(206, 219, 213, 0.5); }
+  .dark .border-border\/50 { border-color: rgba(30, 60, 51, 0.5); }
+  .border-border\/60 { border-color: rgba(206, 219, 213, 0.6); }
+  .dark .border-border\/60 { border-color: rgba(30, 60, 51, 0.6); }
+  .border-border\/70 { border-color: rgba(206, 219, 213, 0.7); }
+  .dark .border-border\/70 { border-color: rgba(30, 60, 51, 0.7); }
+  .border-border\/80 { border-color: rgba(206, 219, 213, 0.8); }
+  .dark .border-border\/80 { border-color: rgba(30, 60, 51, 0.8); }
+  .border-destructive\/30 { border-color: rgba(204, 51, 54, 0.3); }
+  .border-destructive\/40 { border-color: rgba(204, 51, 54, 0.4); }
+  .border-destructive\/50 { border-color: rgba(204, 51, 54, 0.5); }
+  .border-ember\/20 { border-color: rgba(22, 155, 134, 0.2); }
+  .border-ember\/40 { border-color: rgba(22, 155, 134, 0.4); }
+  .border-gold\/35 { border-color: rgba(205, 160, 55, 0.35); }
+  .border-gold\/50 { border-color: rgba(205, 160, 55, 0.5); }
+  .border-l-ink\/45 { border-left-color: rgba(0, 46, 40, 0.45); }
+  .border-leaf\/20 { border-color: rgba(88, 181, 117, 0.2); }
+  .border-leaf\/35 { border-color: rgba(88, 181, 117, 0.35); }
+  .border-paper\/10 { border-color: rgba(248, 247, 244, 0.1); }
+  .border-paper\/15 { border-color: rgba(248, 247, 244, 0.15); }
+  .border-paper\/20 { border-color: rgba(248, 247, 244, 0.2); }
+  .border-primary\/50 { border-color: rgba(0, 46, 40, 0.5); }
+  .dark .border-primary\/50 { border-color: rgba(238, 243, 239, 0.5); }
+  .border-sky-500\/30 { border-color: rgba(14, 165, 233, 0.3); }
+  .data-\[state\=open\]\:bg-accent\/50[state="open"]] { background-color: rgba(22, 155, 134, 0.5); }
+  .dark .data-\[state\=open\]\:bg-accent\/50[state="open"]] { background-color: rgba(68, 183, 130, 0.5); }
+  .divide-border\/40 > :not(:last-child) { border-color: rgba(206, 219, 213, 0.4); }
+  .dark .divide-border\/40 > :not(:last-child) { border-color: rgba(30, 60, 51, 0.4); }
+  .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .dark .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: rgba(68, 183, 130, 0.5); }
+  .has-focus\:ring-ring\/50:has(:focus) { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .dark .has-focus\:ring-ring\/50:has(:focus) { --tw-ring-color: rgba(68, 183, 130, 0.5); }
+  .hover\:bg-accent\/90:hover { background-color: rgba(22, 155, 134, 0.9); }
+  .dark .hover\:bg-accent\/90:hover { background-color: rgba(68, 183, 130, 0.9); }
+  .hover\:bg-accent\/\[0\.02\]:hover { background-color: rgba(22, 155, 134, 0.02); }
+  .dark .hover\:bg-accent\/\[0\.02\]:hover { background-color: rgba(68, 183, 130, 0.02); }
+  .hover\:bg-destructive\/80:hover { background-color: rgba(204, 51, 54, 0.8); }
+  .hover\:bg-destructive\/90:hover { background-color: rgba(204, 51, 54, 0.9); }
+  .hover\:bg-foreground\/90:hover { background-color: rgba(0, 46, 40, 0.9); }
+  .dark .hover\:bg-foreground\/90:hover { background-color: rgba(238, 243, 239, 0.9); }
+  .hover\:bg-leaf\/20:hover { background-color: rgba(88, 181, 117, 0.2); }
+  .hover\:bg-muted\/50:hover { background-color: rgba(230, 237, 233, 0.5); }
+  .dark .hover\:bg-muted\/50:hover { background-color: rgba(20, 50, 41, 0.5); }
+  .hover\:bg-paper\/10:hover { background-color: rgba(248, 247, 244, 0.1); }
+  .hover\:bg-paper\/90:hover { background-color: rgba(248, 247, 244, 0.9); }
+  .hover\:bg-primary\/80:hover { background-color: rgba(0, 46, 40, 0.8); }
+  .dark .hover\:bg-primary\/80:hover { background-color: rgba(238, 243, 239, 0.8); }
+  .hover\:bg-primary\/90:hover { background-color: rgba(0, 46, 40, 0.9); }
+  .dark .hover\:bg-primary\/90:hover { background-color: rgba(238, 243, 239, 0.9); }
+  .hover\:bg-secondary\/40:hover { background-color: rgba(223, 235, 229, 0.4); }
+  .dark .hover\:bg-secondary\/40:hover { background-color: rgba(20, 50, 41, 0.4); }
+  .hover\:bg-secondary\/80:hover { background-color: rgba(223, 235, 229, 0.8); }
+  .dark .hover\:bg-secondary\/80:hover { background-color: rgba(20, 50, 41, 0.8); }
+  .hover\:border-accent\/50:hover { border-color: rgba(22, 155, 134, 0.5); }
+  .dark .hover\:border-accent\/50:hover { border-color: rgba(68, 183, 130, 0.5); }
+  .hover\:border-accent\/60:hover { border-color: rgba(22, 155, 134, 0.6); }
+  .dark .hover\:border-accent\/60:hover { border-color: rgba(68, 183, 130, 0.6); }
+  .hover\:border-foreground\/40:hover { border-color: rgba(0, 46, 40, 0.4); }
+  .dark .hover\:border-foreground\/40:hover { border-color: rgba(238, 243, 239, 0.4); }
+  .ring-accent\/40 { --tw-ring-color: rgba(22, 155, 134, 0.4); }
+  .dark .ring-accent\/40 { --tw-ring-color: rgba(68, 183, 130, 0.4); }
+  .ring-paper\/15 { --tw-ring-color: rgba(248, 247, 244, 0.15); }
+  .shadow-ink\/10 { --tw-shadow-color: rgba(0, 46, 40, 0.1); }
+  .shadow-ink\/20 { --tw-shadow-color: rgba(0, 46, 40, 0.2); }
+  .shadow-ink\/25 { --tw-shadow-color: rgba(0, 46, 40, 0.25); }
+  .text-foreground\/80 { color: rgba(0, 46, 40, 0.8); }
+  .dark .text-foreground\/80 { color: rgba(238, 243, 239, 0.8); }
+  .text-foreground\/85 { color: rgba(0, 46, 40, 0.85); }
+  .dark .text-foreground\/85 { color: rgba(238, 243, 239, 0.85); }
+  .text-foreground\/90 { color: rgba(0, 46, 40, 0.9); }
+  .dark .text-foreground\/90 { color: rgba(238, 243, 239, 0.9); }
+  .text-muted-foreground\/60 { color: rgba(73, 97, 90, 0.6); }
+  .dark .text-muted-foreground\/60 { color: rgba(155, 177, 164, 0.6); }
+  .text-muted-foreground\/80 { color: rgba(73, 97, 90, 0.8); }
+  .dark .text-muted-foreground\/80 { color: rgba(155, 177, 164, 0.8); }
   .text-paper\/40 { color: rgba(248, 247, 244, 0.4); }
   .text-paper\/45 { color: rgba(248, 247, 244, 0.45); }
   .text-paper\/50 { color: rgba(248, 247, 244, 0.5); }
@@ -162,18 +323,16 @@
   .text-paper\/60 { color: rgba(248, 247, 244, 0.6); }
   .text-paper\/62 { color: rgba(248, 247, 244, 0.62); }
   .text-paper\/65 { color: rgba(248, 247, 244, 0.65); }
-  .border-paper\/10 { border-color: rgba(248, 247, 244, 0.1); }
-  .bg-card\/95 { background-color: rgba(252, 252, 249, 0.95); }
-  .bg-secondary\/60 { background-color: rgba(223, 235, 229, 0.6); }
-  .bg-accent\/5 { background-color: rgba(22, 155, 134, 0.05); }
-  .bg-accent\/10 { background-color: rgba(22, 155, 134, 0.1); }
-  .bg-accent\/15 { background-color: rgba(22, 155, 134, 0.15); }
-  .bg-leaf\/10 { background-color: rgba(88, 181, 117, 0.1); }
-  .bg-leaf\/15 { background-color: rgba(88, 181, 117, 0.15); }
-  .border-leaf\/20 { border-color: rgba(88, 181, 117, 0.2); }
-  .border-gold\/35 { border-color: rgba(205, 160, 55, 0.35); }
-  .border-border\/80 { border-color: rgba(206, 219, 213, 0.8); }
-  .bg-destructive\/10 { background-color: rgba(204, 51, 54, 0.1); }
+  .text-paper\/70 { color: rgba(248, 247, 244, 0.7); }
+  .text-paper\/75 { color: rgba(248, 247, 244, 0.75); }
+  .text-sidebar-foreground\/70 { color: rgba(0, 46, 40, 0.7); }
+  .dark .text-sidebar-foreground\/70 { color: rgba(238, 243, 239, 0.7); }
+  /* Arbitrary-variant utilities (chart grid, quoted paper text). */
+  .\[\&\_\.recharts-cartesian-grid_line\[stroke\=\'\#ccc\'\]\]\:stroke-border\/50 .recharts-cartesian-grid line[stroke='#ccc'] { stroke: rgba(206, 219, 213, 0.5); }
+  .dark .\[\&\_\.recharts-cartesian-grid_line\[stroke\=\'\#ccc\'\]\]\:stroke-border\/50 .recharts-cartesian-grid line[stroke='#ccc'] { stroke: rgba(30, 60, 51, 0.5); }
+  .\[\&\>p\]\:text-paper\/65 > p { color: rgba(248, 247, 244, 0.65); }
+  .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused=true] *) { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .dark .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused=true] *) { --tw-ring-color: rgba(68, 183, 130, 0.5); }
 }
 
 @layer base {

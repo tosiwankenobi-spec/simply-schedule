@@ -881,6 +881,12 @@ export type SyncStatus = {
   lastError: string | null;
   /** Minutes since the last successful sync, or null if never synced. */
   minutesSinceSync: number | null;
+  /** Deletions queued locally that still have to be pushed to Google. */
+  pendingDeletions: number;
+  /** Last successful Gmail/Outlook-mail Smart Inbox scan, or null if never. */
+  emailLastScanAt: string | null;
+  /** Current Smart Inbox scan error, if any. */
+  emailLastError: string | null;
   settings: SyncSettings;
 
   calendars: Array<{
@@ -914,6 +920,39 @@ export async function readSyncStatus(
     )
     .eq("user_id", userId)
     .like("provider", `${PROVIDER_PREFIX}%`);
+
+  const { count: pendingDeletions } = await supabase
+    .from("pending_calendar_deletions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("provider", "google_calendar");
+
+  const { data: emailStates } = await supabase
+    .from("sync_state")
+    .select("provider, last_synced_at, last_success_at, last_attempt_at, last_error")
+    .eq("user_id", userId)
+    .in("provider", ["google_mail", "microsoft_outlook_mail"]);
+
+  type EmailState = {
+    last_synced_at: string | null;
+    last_success_at: string | null;
+    last_attempt_at: string | null;
+    last_error: string | null;
+  };
+  const emailRows = (emailStates ?? []) as EmailState[];
+  const emailLastScanAt =
+    emailRows
+      .flatMap((s) => [s.last_success_at, s.last_synced_at])
+      .filter(Boolean)
+      .sort()
+      .pop() ?? null;
+  // A scan error only counts when no later successful scan superseded it.
+  const emailLastError =
+    emailRows
+      .filter((s) => s.last_error)
+      .filter((s) => !emailLastScanAt || !s.last_attempt_at || s.last_attempt_at >= emailLastScanAt)
+      .map((s) => s.last_error as string)
+      .find(Boolean) ?? null;
 
   const { data: log } = await supabase
     .from("sync_log")
@@ -966,6 +1005,9 @@ export async function readSyncStatus(
     needsReauth,
     lastError,
     minutesSinceSync,
+    pendingDeletions: pendingDeletions ?? 0,
+    emailLastScanAt,
+    emailLastError,
     settings,
     calendars,
     log: (log ?? []) as SyncStatus["log"],
@@ -1006,6 +1048,9 @@ export async function readSyncStatusSafe(): Promise<SyncStatus> {
     needsReauth: false,
     lastError: null,
     minutesSinceSync: null,
+    pendingDeletions: 0,
+    emailLastScanAt: null,
+    emailLastError: null,
     settings: { ...DEFAULT_SETTINGS },
     calendars: [],
     log: [],

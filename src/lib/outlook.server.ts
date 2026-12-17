@@ -68,6 +68,8 @@ export type OutlookStatus = {
   selectedCalendars: number;
   totalCalendars: number;
   localEventCount: number;
+  /** Deletions queued locally that still have to be pushed to Outlook. */
+  pendingDeletions: number;
 };
 
 export type OutlookSyncResult = {
@@ -881,6 +883,12 @@ export async function readOutlookStatus(
     .eq("provider", OUTLOOK_PROVIDER)
     .in("source", OWNED_SOURCES);
 
+  const { count: pendingDeletions } = await supabase
+    .from("pending_calendar_deletions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("provider", OUTLOOK_PROVIDER);
+
   const calendarStates = (states ?? []).filter((s) => s.provider !== LOCK_KEY);
   const pick = (field: "last_attempt_at" | "last_success_at") =>
     calendarStates
@@ -906,6 +914,7 @@ export async function readOutlookStatus(
     selectedCalendars: (cals ?? []).filter((c) => c.selected).length,
     totalCalendars: (cals ?? []).length,
     localEventCount: count ?? 0,
+    pendingDeletions: pendingDeletions ?? 0,
   };
 }
 
