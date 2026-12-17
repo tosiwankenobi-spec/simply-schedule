@@ -9,6 +9,7 @@ import {
   type NotifPrefs,
 } from "@/lib/notifications.functions";
 import { showTestDeviceNotification } from "@/lib/mobile-notifications";
+import { WebPushCard } from "@/components/WebPushCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -148,6 +149,10 @@ function NotificationSetup() {
             </>
           }
         />
+
+        <div className="mt-8">
+          <WebPushCard />
+        </div>
 
         <div className="mt-8 grid items-start gap-6 xl:grid-cols-2">
           <div className="space-y-6">

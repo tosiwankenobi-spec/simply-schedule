@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   CheckSquare2,
+  Crosshair,
   ChevronRight,
   Inbox,
   ListTodo,
@@ -31,6 +32,7 @@ type NavigationItem = {
     | "/planner"
     | "/inbox"
     | "/tasks"
+    | "/focus"
     | "/routines"
     | "/household"
     | "/weekly-reset"
@@ -46,6 +48,7 @@ const PRIMARY_NAV: NavigationItem[] = [
   { label: "AI planner", to: "/planner", icon: Sparkles },
   { label: "Smart inbox", to: "/inbox", icon: Inbox },
   { label: "Tasks", to: "/tasks", icon: ListTodo },
+  { label: "Focus", to: "/focus", icon: Crosshair },
   { label: "Routines", to: "/routines", icon: Repeat2 },
   { label: "Household", to: "/household", icon: Users },
   { label: "Weekly reset", to: "/weekly-reset", icon: CheckSquare2 },
@@ -53,6 +56,7 @@ const PRIMARY_NAV: NavigationItem[] = [
 
 const MOBILE_NAV = PRIMARY_NAV.slice(0, 2);
 const MOBILE_MORE_NAV: NavigationItem[] = [
+  { label: "Focus", to: "/focus", icon: Crosshair },
   { label: "AI planner", to: "/planner", icon: Sparkles },
   { label: "Smart inbox", to: "/inbox", icon: Inbox },
   { label: "Routines", to: "/routines", icon: Repeat2 },

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { SyncCentre } from "@/components/SyncCentre";
+import { BookingLinksCard } from "@/components/BookingLinksCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -206,6 +207,10 @@ function SettingsPage() {
 
         <section className="mt-6" aria-label="Sync centre">
           <SyncCentre />
+        </section>
+
+        <section className="mt-6" aria-label="Private booking links">
+          <BookingLinksCard />
         </section>
 
         <div className="mt-9 space-y-10 pb-12">

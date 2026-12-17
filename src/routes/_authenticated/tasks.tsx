@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WhyTheseBlocks } from "@/components/WhyTheseBlocks";
+import { TaskSplitDialog } from "@/components/TaskSplitDialog";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import {
   Select,
@@ -25,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { CheckCircle2, Circle, Trash2, Wand2, Plus, Clock } from "lucide-react";
+import { CheckCircle2, Circle, Scissors, Trash2, Wand2, Plus, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/tasks")({
   component: TasksPage,
@@ -56,6 +57,7 @@ function TasksPage() {
   const [preview, setPreview] = useState<AutoScheduleResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [splitTask, setSplitTask] = useState<Task | null>(null);
 
   const { data: tasks, isLoading } = useQuery({ queryKey: ["tasks"], queryFn: () => listTasks() });
 
@@ -139,6 +141,7 @@ function TasksPage() {
                 items={open}
                 onStatus={(id, s) => status.mutate({ id, status: s })}
                 onDelete={(id) => remove.mutate(id)}
+                onSplit={setSplitTask}
                 loading={isLoading}
               />
               {scheduled.length > 0 && (
@@ -283,6 +286,14 @@ function TasksPage() {
           </aside>
         </div>
       </div>
+      <TaskSplitDialog
+        task={splitTask}
+        open={splitTask !== null}
+        onOpenChange={(open) => {
+          if (!open) setSplitTask(null);
+        }}
+        onApplied={invalidate}
+      />
     </div>
   );
 }
@@ -294,6 +305,7 @@ function TaskGroup({
   items,
   onStatus,
   onDelete,
+  onSplit,
   muted,
   loading,
 }: {
@@ -301,6 +313,7 @@ function TaskGroup({
   items: Task[];
   onStatus: (id: string, s: "open" | "scheduled" | "done") => void;
   onDelete: (id: string) => void;
+  onSplit?: (task: Task) => void;
   muted?: boolean;
   loading?: boolean;
 }) {
@@ -345,6 +358,16 @@ function TaskGroup({
                   )}
                 </div>
               </div>
+              {onSplit && t.estimated_min > 45 && (
+                <button
+                  onClick={() => onSplit(t)}
+                  aria-label={`Split ${t.title} into parts`}
+                  title="Split into finishable parts"
+                  className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground hover:border-accent hover:text-accent"
+                >
+                  <Scissors className="h-3 w-3" /> Split
+                </button>
+              )}
               <button
                 onClick={() => onDelete(t.id)}
                 aria-label="Delete task"

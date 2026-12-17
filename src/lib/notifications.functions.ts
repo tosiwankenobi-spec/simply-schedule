@@ -192,6 +192,24 @@ export const sweepNotifications = createServerFn({ method: "POST" })
         fresh.push(inserted as ActionableNotification);
       }
 
+      if (prefs.push_enabled && fresh.length > 0) {
+        // Real web push to subscribed devices (best-effort; in-app bell and
+        // device notifications above remain the fallback).
+        try {
+          const { sendWebPushToUser } = await import("./web-push.server");
+          for (const item of fresh) {
+            await sendWebPushToUser(context.userId, {
+              title: item.title,
+              body: item.body,
+              notificationId: item.id,
+              targetType: item.target_type,
+            });
+          }
+        } catch (pushError) {
+          console.warn("Web push delivery failed", pushError);
+        }
+      }
+
       if (prefs.email_enabled && fresh.length > 0) {
         const to = prefs.email_to ?? context.claims.email;
         if (!to) {

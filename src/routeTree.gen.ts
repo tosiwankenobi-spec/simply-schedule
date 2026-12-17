@@ -14,9 +14,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as McpRouteImport } from './routes/mcp'
-import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
-import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRouteImport } from './routes/[.well-known]/assetlinks[.]json'
 import { Route as Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRouteImport } from './routes/[.well-known]/microsoft-identity-association[.]json'
@@ -24,6 +22,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedCalendarImportRouteImport } from './routes/_authenticated/calendar-import'
 import { Route as AuthenticatedCaptureRouteImport } from './routes/_authenticated/capture'
+import { Route as AuthenticatedFocusRouteImport } from './routes/_authenticated/focus'
 import { Route as AuthenticatedHouseholdRouteImport } from './routes/_authenticated/household'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedNotificationActionRouteImport } from './routes/_authenticated/notification-action'
@@ -36,9 +35,9 @@ import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedTomorrowRouteImport } from './routes/_authenticated/tomorrow'
 import { Route as AuthenticatedWeeklyResetRouteImport } from './routes/_authenticated/weekly-reset'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
-import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
 import { Route as AuthGoogleReturnRouteImport } from './routes/auth.google-return'
 import { Route as AuthGoogleStartRouteImport } from './routes/auth.google-start'
+import { Route as BookTokenRouteImport } from './routes/book.$token'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedPlannerPreferencesRouteImport } from './routes/_authenticated/planner.preferences'
 import { Route as AuthenticatedSetupAndroidRouteImport } from './routes/_authenticated/setup.android'
@@ -74,19 +73,9 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   id: '/privacy-policy',
   path: '/privacy-policy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SupportRoute = SupportRouteImport.update({
-  id: '/support',
-  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -128,6 +117,11 @@ const AuthenticatedCalendarImportRoute =
 const AuthenticatedCaptureRoute = AuthenticatedCaptureRouteImport.update({
   id: '/capture',
   path: '/capture',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFocusRoute = AuthenticatedFocusRouteImport.update({
+  id: '/focus',
+  path: '/focus',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedHouseholdRoute = AuthenticatedHouseholdRouteImport.update({
@@ -192,11 +186,6 @@ const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
-  id: '/api/stripe-webhook',
-  path: '/api/stripe-webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthGoogleReturnRoute = AuthGoogleReturnRouteImport.update({
   id: '/google-return',
   path: '/google-return',
@@ -206,6 +195,11 @@ const AuthGoogleStartRoute = AuthGoogleStartRouteImport.update({
   id: '/google-start',
   path: '/google-start',
   getParentRoute: () => AuthRoute,
+} as any)
+const BookTokenRoute = BookTokenRouteImport.update({
+  id: '/book/$token',
+  path: '/book/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
@@ -269,9 +263,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
-  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -279,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/calendar-import': typeof AuthenticatedCalendarImportRoute
   '/capture': typeof AuthenticatedCaptureRoute
+  '/focus': typeof AuthenticatedFocusRoute
   '/household': typeof AuthenticatedHouseholdRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/notification-action': typeof AuthenticatedNotificationActionRoute
@@ -291,9 +284,9 @@ export interface FileRoutesByFullPath {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
-  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
+  '/book/$token': typeof BookTokenRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/planner/preferences': typeof AuthenticatedPlannerPreferencesRoute
   '/setup/android': typeof AuthenticatedSetupAndroidRoute
@@ -310,9 +303,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
-  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -320,6 +311,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/calendar-import': typeof AuthenticatedCalendarImportRoute
   '/capture': typeof AuthenticatedCaptureRoute
+  '/focus': typeof AuthenticatedFocusRoute
   '/household': typeof AuthenticatedHouseholdRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/notification-action': typeof AuthenticatedNotificationActionRoute
@@ -332,9 +324,9 @@ export interface FileRoutesByTo {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
-  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
+  '/book/$token': typeof BookTokenRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/planner/preferences': typeof AuthenticatedPlannerPreferencesRoute
   '/setup/android': typeof AuthenticatedSetupAndroidRoute
@@ -353,9 +345,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
-  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
-  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -363,6 +353,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/calendar-import': typeof AuthenticatedCalendarImportRoute
   '/_authenticated/capture': typeof AuthenticatedCaptureRoute
+  '/_authenticated/focus': typeof AuthenticatedFocusRoute
   '/_authenticated/household': typeof AuthenticatedHouseholdRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/notification-action': typeof AuthenticatedNotificationActionRoute
@@ -375,9 +366,9 @@ export interface FileRoutesById {
   '/_authenticated/tomorrow': typeof AuthenticatedTomorrowRoute
   '/_authenticated/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
-  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
+  '/book/$token': typeof BookTokenRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/planner/preferences': typeof AuthenticatedPlannerPreferencesRoute
   '/_authenticated/setup/android': typeof AuthenticatedSetupAndroidRoute
@@ -396,9 +387,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
-    | '/pricing'
     | '/privacy-policy'
-    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -406,6 +395,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/calendar-import'
     | '/capture'
+    | '/focus'
     | '/household'
     | '/inbox'
     | '/notification-action'
@@ -418,9 +408,9 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
-    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
+    | '/book/$token'
     | '/.lovable/oauth/consent'
     | '/planner/preferences'
     | '/setup/android'
@@ -437,9 +427,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
-    | '/pricing'
     | '/privacy-policy'
-    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -447,6 +435,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/calendar-import'
     | '/capture'
+    | '/focus'
     | '/household'
     | '/inbox'
     | '/notification-action'
@@ -459,9 +448,9 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
-    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
+    | '/book/$token'
     | '/.lovable/oauth/consent'
     | '/planner/preferences'
     | '/setup/android'
@@ -479,9 +468,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
-    | '/pricing'
     | '/privacy-policy'
-    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -489,6 +476,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/calendar-import'
     | '/_authenticated/capture'
+    | '/_authenticated/focus'
     | '/_authenticated/household'
     | '/_authenticated/inbox'
     | '/_authenticated/notification-action'
@@ -501,9 +489,9 @@ export interface FileRouteTypes {
     | '/_authenticated/tomorrow'
     | '/_authenticated/weekly-reset'
     | '/_authenticated/welcome'
-    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
+    | '/book/$token'
     | '/.lovable/oauth/consent'
     | '/_authenticated/planner/preferences'
     | '/_authenticated/setup/android'
@@ -522,14 +510,12 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   Char91indexChar93Route: typeof Char91indexChar93Route
   McpRoute: typeof McpRoute
-  PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
-  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
+  BookTokenRoute: typeof BookTokenRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   OauthMicrosoftReturnRoute: typeof OauthMicrosoftReturnRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -572,25 +558,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy-policy': {
       id: '/privacy-policy'
       path: '/privacy-policy'
       fullPath: '/privacy-policy'
       preLoaderRoute: typeof PrivacyPolicyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/support': {
-      id: '/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -640,6 +612,13 @@ declare module '@tanstack/react-router' {
       path: '/capture'
       fullPath: '/capture'
       preLoaderRoute: typeof AuthenticatedCaptureRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/focus': {
+      id: '/_authenticated/focus'
+      path: '/focus'
+      fullPath: '/focus'
+      preLoaderRoute: typeof AuthenticatedFocusRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/household': {
@@ -726,13 +705,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWelcomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/stripe-webhook': {
-      id: '/api/stripe-webhook'
-      path: '/api/stripe-webhook'
-      fullPath: '/api/stripe-webhook'
-      preLoaderRoute: typeof ApiStripeWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/google-return': {
       id: '/auth/google-return'
       path: '/google-return'
@@ -746,6 +718,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/google-start'
       preLoaderRoute: typeof AuthGoogleStartRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/book/$token': {
+      id: '/book/$token'
+      path: '/book/$token'
+      fullPath: '/book/$token'
+      preLoaderRoute: typeof BookTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
@@ -835,6 +814,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedCalendarImportRoute: typeof AuthenticatedCalendarImportRoute
   AuthenticatedCaptureRoute: typeof AuthenticatedCaptureRoute
+  AuthenticatedFocusRoute: typeof AuthenticatedFocusRoute
   AuthenticatedHouseholdRoute: typeof AuthenticatedHouseholdRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedNotificationActionRoute: typeof AuthenticatedNotificationActionRoute
@@ -859,6 +839,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedCalendarImportRoute: AuthenticatedCalendarImportRoute,
   AuthenticatedCaptureRoute: AuthenticatedCaptureRoute,
+  AuthenticatedFocusRoute: AuthenticatedFocusRoute,
   AuthenticatedHouseholdRoute: AuthenticatedHouseholdRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedNotificationActionRoute: AuthenticatedNotificationActionRoute,
@@ -900,9 +881,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   Char91indexChar93Route: Char91indexChar93Route,
   McpRoute: McpRoute,
-  PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
-  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute:
     Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute,
@@ -910,7 +889,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
+  BookTokenRoute: BookTokenRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   OauthMicrosoftReturnRoute: OauthMicrosoftReturnRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
