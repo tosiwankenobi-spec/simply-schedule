@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { CalendarDays, CheckCircle2, Eye, EyeOff, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import {
   buildEmailVerificationRedirect,
+  buildPasswordRecoveryRedirect,
   isPasswordRecoveryRedirect,
   readAuthRedirectError,
 } from "@/lib/auth-verification";
@@ -216,7 +217,9 @@ function AuthPage() {
     setAuthError(null);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-        redirectTo: `${window.location.origin}/auth`,
+        // Preserve the safe destination through the reset round-trip;
+        // dropping it stranded users on /app after setting a password.
+        redirectTo: buildPasswordRecoveryRedirect(window.location.origin, next),
       });
       if (error) throw error;
       toast.success("If an account exists for that email, a password reset link is on its way");
@@ -258,19 +261,27 @@ function AuthPage() {
     }
     setLoading(true);
     setAuthError(null);
-    if (next) sessionStorage.setItem("chronos-google-next", next);
-    else sessionStorage.removeItem("chronos-google-next");
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: googleReturnUrl(window.location.origin, false),
-    });
-    if (result.error) {
-      setAuthError("Google sign-in failed. Please try again.");
+    try {
+      if (next) sessionStorage.setItem("chronos-google-next", next);
+      else sessionStorage.removeItem("chronos-google-next");
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: googleReturnUrl(window.location.origin, false),
+      });
+      if (result.error) {
+        setAuthError("Google sign-in failed. Please try again.");
+        toast.error("Google sign-in failed");
+        return;
+      }
+      if (result.redirected) return;
+      goNext();
+    } catch {
+      // A thrown broker/network error previously escaped unhandled and left
+      // every button stuck in the loading state with no explanation.
+      setAuthError("Google sign-in failed. Please try again, or sign in with email below.");
       toast.error("Google sign-in failed");
+    } finally {
       setLoading(false);
-      return;
     }
-    if (result.redirected) return;
-    goNext();
   }
 
   return (
@@ -343,62 +354,68 @@ function AuthPage() {
             </div>
           </div>
 
-          <div
-            className="grid grid-cols-2 rounded-xl bg-secondary/60 p-1"
-            aria-label="Account action"
-          >
-            <button
-              type="button"
-              aria-pressed={mode === "signin"}
-              onClick={() => {
-                setMode("signin");
-                setAuthError(null);
-                setPendingEmail(null);
-              }}
-              disabled={loading}
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                mode === "signin"
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "signup"}
-              onClick={() => {
-                setMode("signup");
-                setAuthError(null);
-                setPendingEmail(null);
-                setVerificationNotice(null);
-              }}
-              disabled={loading}
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                mode === "signup"
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Create account
-            </button>
-          </div>
+          {/* Recovery has one job — set a new password. The sign-in/create
+              toggle and welcome heading only competed with that form. */}
+          {!recoveryMode ? (
+            <>
+              <div
+                className="grid grid-cols-2 rounded-xl bg-secondary/60 p-1"
+                aria-label="Account action"
+              >
+                <button
+                  type="button"
+                  aria-pressed={mode === "signin"}
+                  onClick={() => {
+                    setMode("signin");
+                    setAuthError(null);
+                    setPendingEmail(null);
+                  }}
+                  disabled={loading}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    mode === "signin"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === "signup"}
+                  onClick={() => {
+                    setMode("signup");
+                    setAuthError(null);
+                    setPendingEmail(null);
+                    setVerificationNotice(null);
+                  }}
+                  disabled={loading}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    mode === "signup"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
 
-          <div className="mt-7">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
-              {mode === "signin" ? "Welcome back" : "Begin with Chronos-V"}
-            </p>
-            <h2 className="mt-2 font-serif text-3xl leading-tight text-foreground">
-              {mode === "signin" ? "Your day is waiting." : "Make room for what matters."}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {mode === "signin"
-                ? next
-                  ? "Sign in to continue securely."
-                  : "Sign in to return to your unified schedule."
-                : "Create your private account and start building a schedule around real life."}
-            </p>
-          </div>
+              <div className="mt-7">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
+                  {mode === "signin" ? "Welcome back" : "Begin with Chronos-V"}
+                </p>
+                <h2 className="mt-2 font-serif text-3xl leading-tight text-foreground">
+                  {mode === "signin" ? "Your day is waiting." : "Make room for what matters."}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {mode === "signin"
+                    ? next
+                      ? "Sign in to continue securely."
+                      : "Sign in to return to your unified schedule."
+                    : "Create your private account and start building a schedule around real life."}
+                </p>
+              </div>
+            </>
+          ) : null}
 
           {verificationNotice ? (
             <div
@@ -466,10 +483,7 @@ function AuthPage() {
               </div>
 
               {authError ? (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                >
+                <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {authError}
                 </p>
               ) : null}
@@ -538,10 +552,7 @@ function AuthPage() {
               </div>
 
               {authError ? (
-                <p
-                  role="alert"
-                  className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                >
+                <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {authError}
                 </p>
               ) : null}
@@ -551,16 +562,17 @@ function AuthPage() {
                   {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
                 </span>
               </Button>
-              {mode === "signin" ? (
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleForgotPassword}
-                  className="w-full text-center text-sm font-medium text-accent hover:underline disabled:opacity-50"
-                >
-                  Forgot password?
-                </button>
-              ) : null}
+              {/* Visible in both modes: the signup "account already exists"
+                  message points here, and Google-account users in the app
+                  need it to set a password without hunting for the toggle. */}
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleForgotPassword}
+                className="w-full text-center text-sm font-medium text-accent hover:underline disabled:opacity-50"
+              >
+                Forgot password?
+              </button>
             </form>
           )}
 

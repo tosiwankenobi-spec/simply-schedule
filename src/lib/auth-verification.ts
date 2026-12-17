@@ -1,9 +1,31 @@
-const SAFE_NEXT_PATH = /^\/(?!\/)/;
+import { safeAuthNext } from "./google-auth-return";
 
+/**
+ * All auth destinations go through safeAuthNext (the browser-safe Google
+ * return helper) so verification and recovery links reject the same
+ * cross-origin, backslash, control-character, and /auth-loop destinations
+ * as every other auth redirect. The previous local regex only rejected
+ * protocol-relative URLs, so values like "/\attacker.example" or "/auth"
+ * itself slipped into the emailed link.
+ */
 export function buildEmailVerificationRedirect(origin: string, next?: string): string {
   const redirect = new URL("/auth", origin);
   redirect.searchParams.set("verified", "1");
-  if (next && SAFE_NEXT_PATH.test(next)) redirect.searchParams.set("next", next);
+  const safeNext = safeAuthNext(next);
+  if (safeNext) redirect.searchParams.set("next", safeNext);
+  return redirect.toString();
+}
+
+/**
+ * Password-recovery return URL. Preserves a safe `next` destination so a
+ * user who was headed somewhere specific (e.g. an OAuth consent page)
+ * still lands there after setting a new password, instead of losing the
+ * destination when the reset link drops them back on /auth.
+ */
+export function buildPasswordRecoveryRedirect(origin: string, next?: string): string {
+  const redirect = new URL("/auth", origin);
+  const safeNext = safeAuthNext(next);
+  if (safeNext) redirect.searchParams.set("next", safeNext);
   return redirect.toString();
 }
 

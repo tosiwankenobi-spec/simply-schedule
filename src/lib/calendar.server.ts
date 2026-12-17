@@ -6,6 +6,15 @@
  * and a persisted sync activity log.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  buildSyncStateRow,
+  deriveNeedsReauth,
+  isReadOnlyCalendarMessage,
+  resolveSyncLastError,
+  type SyncStatePatch,
+} from "./sync-status";
+
+export { isReadOnlyCalendarMessage };
 
 const CAL_BASE = "https://connector-gateway.lovable.dev/google_calendar/calendar/v3";
 const PROVIDER_PREFIX = "google_calendar";
@@ -211,13 +220,6 @@ async function calFetch(
   throw new CalendarApiError(0, lastReason);
 }
 
-/** True when Google refused a write because the calendar itself is read-only. */
-export function isReadOnlyCalendarMessage(msg: string) {
-  return /read[- ]only|forbiddenForNonOrganizer|cannot change this event|insufficient permissions for the specified calendar/i.test(
-    msg,
-  );
-}
-
 function describeStatus(status: number, msg: string) {
   if (status === 403 && isReadOnlyCalendarMessage(msg))
     return "That Google calendar is read-only, so the change stayed in Chronos-V only.";
@@ -364,21 +366,20 @@ async function writeState(
   supabase: SupabaseClient,
   userId: string,
   calendarId: string,
-  patch: {
-    sync_token?: string | null;
-    pages_synced?: number;
-    events_seen?: number;
-    last_error?: string | null;
-  },
+  patch: SyncStatePatch,
+  opts?: { markSynced?: boolean },
 ) {
+  // last_synced_at means "last successful sync". Error and token-reset
+  // writes must not refresh it, or a failing sync looks freshly synced
+  // and the stale banner never fires.
   await supabase.from("sync_state").upsert(
-    {
-      user_id: userId,
+    buildSyncStateRow({
+      userId,
+      calendarId,
       provider: providerKey(calendarId),
-      calendar_id: calendarId,
-      last_synced_at: new Date().toISOString(),
-      ...patch,
-    },
+      patch,
+      markSynced: opts?.markSynced,
+    }),
     { onConflict: "user_id,provider" },
   );
 }
@@ -482,12 +483,18 @@ async function pullCalendar(
     if (!pageToken) break;
   }
 
-  await writeState(supabase, userId, calendarId, {
-    sync_token: nextSyncToken ?? syncToken,
-    pages_synced: pages,
-    events_seen: seen,
-    last_error: null,
-  });
+  await writeState(
+    supabase,
+    userId,
+    calendarId,
+    {
+      sync_token: nextSyncToken ?? syncToken,
+      pages_synced: pages,
+      events_seen: seen,
+      last_error: null,
+    },
+    { markSynced: true },
+  );
 }
 
 async function applyRemoteEvent(
@@ -932,21 +939,28 @@ export async function readSyncStatus(
       .sort()
       .pop() ?? null;
 
-  const errorFromState = calendars.map((c) => c.lastError).find(Boolean) ?? null;
-  const errorFromLog = (log ?? []).find((l: any) => l.level === "error")?.message ?? null;
-  const lastError = errorFromState ?? errorFromLog ?? null;
-
-  const AUTH_HINT = /\b(401|403)\b|denied|invalid_grant|unauthori[sz]ed|reconnect|permission/i;
-  const needsReauth =
-    !process.env["GOOGLE_CALENDAR_API_KEY"] ||
-    (lastError ? AUTH_HINT.test(lastError) && !isReadOnlyCalendarMessage(lastError) : false);
+  // A log error older than the last successful sync is recovered history;
+  // surfacing it kept the banner stuck on after sync healed. Likewise, a
+  // missing connector key only means "reconnect" for someone who connected
+  // before — never-connected users get no reauth banner.
+  const lastError = resolveSyncLastError({
+    stateErrors: calendars.map((c) => c.lastError),
+    log: (log ?? []) as Array<{ level: string; message: string; created_at: string }>,
+    lastSyncedAt,
+  });
+  const connected = Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]);
+  const needsReauth = deriveNeedsReauth({
+    connected,
+    everConnected: calendars.length > 0 || lastSyncedAt !== null,
+    lastError,
+  });
 
   const minutesSinceSync = lastSyncedAt
     ? Math.max(0, Math.round((Date.now() - Date.parse(lastSyncedAt)) / 60000))
     : null;
 
   return {
-    connected: Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]),
+    connected,
     gmailConnected: Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
     lastSyncedAt,
     needsReauth,
