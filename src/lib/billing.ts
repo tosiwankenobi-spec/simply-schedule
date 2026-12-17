@@ -1,0 +1,143 @@
+/**
+ * Chronos-V Plus billing — shared, browser-safe plan definitions.
+ *
+ * Prices are defined here once and sent to Stripe as inline `price_data`
+ * (the Vocalis pattern), so no Stripe Product/Price objects need to be
+ * created in the dashboard before checkout can work. The server is the
+ * only place that talks to Stripe; see billing.server.ts.
+ *
+ * Guardrail (Jeff, 2026-12-17): trust basics are never paywalled.
+ * Export, account/data deletion, disconnecting Google/Microsoft, and
+ * privacy controls stay free on every plan, forever.
+ */
+
+export type PlanId = "free" | "plus";
+export type BillingInterval = "month" | "year";
+
+export const PLUS_PRICES: Record<
+  BillingInterval,
+  { amountCents: number; currency: "cad"; label: string; per: string }
+> = {
+  month: { amountCents: 999, currency: "cad", label: "CA$9.99", per: "month" },
+  year: { amountCents: 7900, currency: "cad", label: "CA$79", per: "year" },
+};
+
+export const PLUS_PRODUCT_NAME = "Chronos-V Plus";
+
+/** Features that require Plus. Everything not listed here is free. */
+export const PLUS_FEATURES = [
+  "unlimited_connections",
+  "smart_inbox",
+  "replan_learning",
+  "forecasting",
+  "household",
+  "booking_links",
+  "priority_sync",
+] as const;
+export type PlusFeature = (typeof PLUS_FEATURES)[number];
+
+/**
+ * Features that must NEVER be gated behind Plus, even if a future plan
+ * change is proposed. `canUseFeature` always allows these.
+ */
+export const NEVER_PAYWALLED = [
+  "export",
+  "delete_account",
+  "delete_data",
+  "disconnect",
+  "privacy_controls",
+  "support",
+] as const;
+export type NeverPaywalledFeature = (typeof NEVER_PAYWALLED)[number];
+
+export type GatedFeature = PlusFeature | NeverPaywalledFeature;
+
+export function canUseFeature(plan: PlanId, feature: GatedFeature): boolean {
+  if ((NEVER_PAYWALLED as readonly string[]).includes(feature)) return true;
+  return plan === "plus";
+}
+
+/** Free-plan limits. Plus is unlimited except the AI fair-use cap. */
+export const FREE_LIMITS = {
+  calendarConnections: 1,
+  planningHorizonDays: 7,
+} as const;
+
+/**
+ * AI fair-use caps (actions per UTC day). AI calls spend Lovable credits,
+ * so both plans are capped; Plus gets a much higher ceiling. Export,
+ * delete, and disconnect never count against these caps.
+ */
+export const AI_DAILY_CAPS: Record<PlanId, number> = {
+  free: 30,
+  plus: 500,
+};
+
+export function aiCapForPlan(plan: PlanId): number {
+  return AI_DAILY_CAPS[plan];
+}
+
+export function aiUseAllowed(plan: PlanId, usedToday: number): boolean {
+  return usedToday < aiCapForPlan(plan);
+}
+
+export type SubscriptionStatus =
+  | "active"
+  | "trialing"
+  | "past_due"
+  | "canceled"
+  | "incomplete"
+  | "incomplete_expired"
+  | "unpaid"
+  | "paused"
+  | "none";
+
+/**
+ * Map a Stripe subscription status to the effective plan.
+ * `past_due` keeps Plus during Stripe's retry/grace window; access ends
+ * when Stripe moves the subscription to canceled/unpaid/incomplete_expired.
+ */
+export function planForSubscriptionStatus(status: string | null | undefined): PlanId {
+  return status === "active" || status === "trialing" || status === "past_due"
+    ? "plus"
+    : "free";
+}
+
+export type BillingState = {
+  plan: PlanId;
+  status: SubscriptionStatus;
+  interval: BillingInterval | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  /** True when Stripe secrets are configured and checkout can open. */
+  checkoutConfigured: boolean;
+};
+
+export const FREE_BILLING_STATE: BillingState = {
+  plan: "free",
+  status: "none",
+  interval: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+  checkoutConfigured: false,
+};
+
+/** Human copy for the pricing page; kept here so web + docs stay in sync. */
+export const FREE_FEATURE_LIST = [
+  "1 calendar connection",
+  "Daily plan, capture, and reminders",
+  "7-day planning horizon",
+  `Up to ${AI_DAILY_CAPS.free} AI actions a day`,
+  "Export, delete, and disconnect — always free",
+] as const;
+
+export const PLUS_FEATURE_LIST = [
+  "Unlimited calendar and email connections",
+  "Smart Inbox (Gmail + Outlook suggestions)",
+  "Replanning that learns from your decisions",
+  "Deadline and capacity forecasting",
+  "Household sharing",
+  "Private availability booking links",
+  "Priority sync",
+  `Up to ${AI_DAILY_CAPS.plus} AI actions a day`,
+] as const;

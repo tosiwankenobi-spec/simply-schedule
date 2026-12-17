@@ -58,7 +58,7 @@ function TermsPage() {
         </Link>
 
         <h1 className="mt-6 font-serif text-3xl text-foreground sm:text-4xl">Terms of service</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: October 30, 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: December 17, 2026</p>
 
         <Section title="Agreement to these terms">
           <p>
@@ -124,10 +124,30 @@ function TermsPage() {
           </p>
         </Section>
 
-        <Section title="Purchases and licences">
+        <Section title="Chronos-V Plus and purchases">
           <p>
-            Any paid features or licences are described at the point of purchase. The fees and
-            refund terms shown there apply.
+            Chronos-V is free to use. Chronos-V Plus is an optional subscription at
+            CA$9.99 per month or CA$79 per year (plus any applicable taxes), paid
+            through Stripe. The price and features shown on our{" "}
+            <Link to="/pricing" className={linkClass}>
+              Pricing page
+            </Link>{" "}
+            at the time you subscribe are the ones that apply.
+          </p>
+          <p>
+            Plus renews automatically until you cancel. You can cancel anytime from
+            the pricing page's billing management, or by emailing <SupportEmail />;
+            Plus then stays active until the end of the period you already paid for.
+            If we ever change the price, we will tell you before it applies to your
+            renewal. If you were charged by mistake, contact us and we will make it
+            right; nothing here limits refund rights you have under consumer law.
+          </p>
+          <p>
+            Exporting your data, deleting your account or data, disconnecting Google
+            or Microsoft, and our privacy controls are free on every plan and will
+            never be put behind a paywall. Fair-use limits on AI actions (shown on
+            the pricing page) protect the service for everyone; hitting a limit never
+            deletes or locks your data.
           </p>
         </Section>
 
@@ -172,7 +192,11 @@ function TermsPage() {
 
         <Section title="Contact">
           <p>
-            Questions about these terms: email <SupportEmail />.
+            Questions about these terms: email <SupportEmail />, or see our{" "}
+            <Link to="/support" className={linkClass}>
+              Support page
+            </Link>
+            .
           </p>
         </Section>
       </div>

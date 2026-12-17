@@ -51,7 +51,7 @@ function PrivacyPolicyPage() {
           Privacy policy
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Last updated: October 30, 2026 · Chronos-V is operated by Verolane Digital
+          Last updated: December 17, 2026 · Chronos-V is operated by Verolane Digital
           Solutions Limited, Regina, Saskatchewan, Canada (verolane.online).
         </p>
 
@@ -173,6 +173,22 @@ function PrivacyPolicyPage() {
           </p>
         </Section>
 
+        <Section title="Payments (Chronos-V Plus)">
+          <p>
+            If you subscribe to Chronos-V Plus, payment is processed by Stripe. We
+            never see or store your card number. We store only what we need to run
+            your subscription: your plan, its status and renewal date, and Stripe's
+            customer and subscription identifiers. Stripe's handling of your payment
+            details is governed by Stripe's own privacy policy. Cancelling Plus does
+            not delete your Chronos-V data, and billing problems never delete it
+            either. See our{" "}
+            <Link to="/pricing" className="font-medium text-foreground underline underline-offset-2">
+              Pricing page
+            </Link>{" "}
+            for prices and cancellation.
+          </p>
+        </Section>
+
         <Section title="Sharing and household features">
           <p>
             Your plan is private by default. Household features only reveal what you choose to
@@ -255,6 +271,10 @@ function PrivacyPolicyPage() {
             See also our{" "}
             <Link to="/terms" className="font-medium text-foreground underline underline-offset-2">
               Terms of service
+            </Link>{" "}
+            and{" "}
+            <Link to="/support" className="font-medium text-foreground underline underline-offset-2">
+              Support page
             </Link>
             .
           </p>

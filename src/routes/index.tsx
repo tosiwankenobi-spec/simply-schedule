@@ -57,6 +57,12 @@ function IndexRedirect() {
           <Link to="/terms" className="underline underline-offset-2 hover:text-foreground">
             Terms of service
           </Link>
+          <Link to="/pricing" className="underline underline-offset-2 hover:text-foreground">
+            Pricing
+          </Link>
+          <Link to="/support" className="underline underline-offset-2 hover:text-foreground">
+            Support
+          </Link>
         </nav>
         <p className="mt-2">© 2026 Verolane Digital Solutions Limited</p>
       </footer>

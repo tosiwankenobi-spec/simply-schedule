@@ -14,7 +14,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRouteImport } from './routes/[.well-known]/assetlinks[.]json'
 import { Route as Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRouteImport } from './routes/[.well-known]/microsoft-identity-association[.]json'
@@ -34,6 +36,7 @@ import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedTomorrowRouteImport } from './routes/_authenticated/tomorrow'
 import { Route as AuthenticatedWeeklyResetRouteImport } from './routes/_authenticated/weekly-reset'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
 import { Route as AuthGoogleReturnRouteImport } from './routes/auth.google-return'
 import { Route as AuthGoogleStartRouteImport } from './routes/auth.google-start'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -71,9 +74,19 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   id: '/privacy-policy',
   path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -179,6 +192,11 @@ const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe-webhook',
+  path: '/api/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthGoogleReturnRoute = AuthGoogleReturnRouteImport.update({
   id: '/google-return',
   path: '/google-return',
@@ -251,7 +269,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -271,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -289,7 +310,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -309,6 +332,7 @@ export interface FileRoutesByTo {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -329,7 +353,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -349,6 +375,7 @@ export interface FileRoutesById {
   '/_authenticated/tomorrow': typeof AuthenticatedTomorrowRoute
   '/_authenticated/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -369,7 +396,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -389,6 +418,7 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/.lovable/oauth/consent'
@@ -407,7 +437,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -427,6 +459,7 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/.lovable/oauth/consent'
@@ -446,7 +479,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -466,6 +501,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tomorrow'
     | '/_authenticated/weekly-reset'
     | '/_authenticated/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/.lovable/oauth/consent'
@@ -486,11 +522,14 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   Char91indexChar93Route: typeof Char91indexChar93Route
   McpRoute: typeof McpRoute
+  PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   OauthMicrosoftReturnRoute: typeof OauthMicrosoftReturnRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -533,11 +572,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy-policy': {
       id: '/privacy-policy'
       path: '/privacy-policy'
       fullPath: '/privacy-policy'
       preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -672,6 +725,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/welcome'
       preLoaderRoute: typeof AuthenticatedWelcomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/stripe-webhook': {
+      id: '/api/stripe-webhook'
+      path: '/api/stripe-webhook'
+      fullPath: '/api/stripe-webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth/google-return': {
       id: '/auth/google-return'
@@ -840,7 +900,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   Char91indexChar93Route: Char91indexChar93Route,
   McpRoute: McpRoute,
+  PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute:
     Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute,
@@ -848,6 +910,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   OauthMicrosoftReturnRoute: OauthMicrosoftReturnRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

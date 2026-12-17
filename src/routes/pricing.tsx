@@ -1,0 +1,305 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Check, LoaderCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  FREE_FEATURE_LIST,
+  PLUS_FEATURE_LIST,
+  PLUS_PRICES,
+  type BillingInterval,
+  type BillingState,
+} from "@/lib/billing";
+import {
+  createBillingPortalSession,
+  createPlusCheckoutSession,
+  getBillingAvailability,
+  getMyBillingState,
+} from "@/lib/billing.functions";
+
+export const Route = createFileRoute("/pricing")({
+  ssr: false,
+  validateSearch: (s: Record<string, unknown>): { checkout?: string } => ({
+    checkout: typeof s.checkout === "string" ? s.checkout : undefined,
+  }),
+  component: PricingPage,
+  head: () => ({
+    meta: [
+      { title: "Pricing · Chronos-V" },
+      {
+        name: "description",
+        content:
+          "Chronos-V is free for one calendar and a daily plan. Chronos-V Plus (CA$9.99/month or CA$79/year) adds unlimited connections, Smart Inbox, replanning, forecasting, household sharing, and booking links.",
+      },
+      { property: "og:title", content: "Pricing · Chronos-V" },
+      {
+        property: "og:description",
+        content: "Free daily planning, or Plus for your whole life, synthesized.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://verolane.online/pricing" },
+      { name: "twitter:card", content: "summary" },
+    ],
+    links: [{ rel: "canonical", href: "https://verolane.online/pricing" }],
+  }),
+});
+
+function FeatureList({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="mt-5 space-y-2.5 text-[15px] text-muted-foreground">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2.5">
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" aria-hidden />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PricingPage() {
+  const { checkout } = Route.useSearch();
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [state, setState] = useState<BillingState | null>(null);
+  const [busy, setBusy] = useState<BillingInterval | "portal" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getBillingAvailability()
+      .then((result) => active && setConfigured(result.checkoutConfigured))
+      .catch(() => active && setConfigured(false));
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!active) return;
+      setSignedIn(Boolean(data.user));
+      if (data.user) {
+        try {
+          const billing = await getMyBillingState();
+          if (active) setState(billing);
+        } catch {
+          // Plan display is best-effort; checkout errors surface on click.
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function startCheckout(interval: BillingInterval) {
+    setError(null);
+    if (!signedIn) {
+      window.location.href = "/auth?next=%2Fpricing";
+      return;
+    }
+    setBusy(interval);
+    try {
+      const { url } = await createPlusCheckoutSession({ data: { interval } });
+      window.location.href = url;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Checkout couldn't open. Please try again, or email jeff@verolane.ca.",
+      );
+      setBusy(null);
+    }
+  }
+
+  async function openPortal() {
+    setError(null);
+    setBusy("portal");
+    try {
+      const { url } = await createBillingPortalSession();
+      window.location.href = url;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Billing management couldn't open. Email jeff@verolane.ca and we'll help.",
+      );
+      setBusy(null);
+    }
+  }
+
+  const isPlus = state?.plan === "plus";
+
+  return (
+    <div className="verolane-wash relative min-h-screen bg-background">
+      <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
+      <div className="relative mx-auto max-w-[900px] px-4 py-10 sm:px-6 lg:py-14">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink">
+            <img src="/favicon.png" alt="" className="h-6 w-6" />
+          </span>
+          Chronos-V
+        </Link>
+
+        <h1 className="mt-6 font-serif text-3xl text-foreground sm:text-4xl">
+          Simple pricing, in Canadian dollars
+        </h1>
+        <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">
+          Start free. Upgrade to Plus when Chronos-V is planning your whole life, not
+          just one calendar. Exporting your data, deleting your account, and
+          disconnecting Google or Microsoft are free on every plan — always.
+        </p>
+
+        {checkout === "success" ? (
+          <p
+            role="status"
+            className="mt-6 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground"
+          >
+            Thank you — your Plus subscription is being confirmed. It usually appears
+            within a minute; refresh this page if it doesn't.
+          </p>
+        ) : null}
+        {checkout === "cancelled" ? (
+          <p
+            role="status"
+            className="mt-6 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground"
+          >
+            Checkout cancelled — nothing was charged. You're still on the free plan.
+          </p>
+        ) : null}
+        {error ? (
+          <p
+            role="alert"
+            className="mt-6 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground"
+          >
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <section className="rounded-2xl border border-border bg-card p-6">
+            <h2 className="font-serif text-xl text-foreground">Free</h2>
+            <p className="mt-2 text-3xl font-semibold text-foreground">
+              CA$0
+              <span className="text-sm font-normal text-muted-foreground"> / forever</span>
+            </p>
+            <FeatureList items={FREE_FEATURE_LIST} />
+            <Link
+              to="/auth"
+              className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl border border-border bg-background text-sm font-medium text-foreground"
+            >
+              {signedIn ? "You're signed in" : "Start free"}
+            </Link>
+          </section>
+
+          <section className="rounded-2xl border border-foreground/30 bg-card p-6">
+            <h2 className="font-serif text-xl text-foreground">Chronos-V Plus</h2>
+            <p className="mt-2 text-3xl font-semibold text-foreground">
+              {PLUS_PRICES.month.label}
+              <span className="text-sm font-normal text-muted-foreground"> / month</span>
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              or {PLUS_PRICES.year.label} / year (about two months free)
+            </p>
+            <FeatureList items={PLUS_FEATURE_LIST} />
+
+            {isPlus ? (
+              <div className="mt-6">
+                <p role="status" className="text-sm font-medium text-foreground">
+                  You're on Plus
+                  {state?.interval ? ` (${state.interval === "year" ? "yearly" : "monthly"})` : ""}
+                  {state?.cancelAtPeriodEnd && state.currentPeriodEnd
+                    ? ` — cancelling on ${new Date(state.currentPeriodEnd).toLocaleDateString()}`
+                    : ""}
+                  .
+                </p>
+                <button
+                  type="button"
+                  onClick={openPortal}
+                  disabled={busy !== null}
+                  className="mt-3 inline-flex h-11 w-full items-center justify-center rounded-xl bg-ink text-sm font-medium text-paper disabled:opacity-60"
+                >
+                  {busy === "portal" ? (
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    "Manage or cancel billing"
+                  )}
+                </button>
+              </div>
+            ) : configured === false ? (
+              <p
+                role="status"
+                className="mt-6 rounded-xl border border-border bg-background px-4 py-3 text-sm text-muted-foreground"
+              >
+                Plus checkout opens soon — we're finishing payment setup. Everything
+                free today stays free. Questions:{" "}
+                <a
+                  href="mailto:jeff@verolane.ca"
+                  className="font-medium text-foreground underline underline-offset-2"
+                >
+                  jeff@verolane.ca
+                </a>
+                .
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-2.5">
+                {(["month", "year"] as const).map((interval) => (
+                  <button
+                    key={interval}
+                    type="button"
+                    onClick={() => startCheckout(interval)}
+                    disabled={busy !== null || configured === null}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-ink text-sm font-medium text-paper disabled:opacity-60"
+                  >
+                    {busy === interval ? (
+                      <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+                    ) : (
+                      `Get Plus — ${PLUS_PRICES[interval].label}/${PLUS_PRICES[interval].per}`
+                    )}
+                  </button>
+                ))}
+                <p className="text-center text-xs text-muted-foreground">
+                  Secure checkout by Stripe. Cancel anytime; Plus stays active until
+                  the end of the period you paid for.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="mt-10 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
+          <h2 className="font-serif text-xl text-foreground">Plain-language billing</h2>
+          <p>
+            Plus renews automatically at the price above until you cancel. Cancel in
+            one click from "Manage or cancel billing" on this page, or email{" "}
+            <a
+              href="mailto:jeff@verolane.ca"
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              jeff@verolane.ca
+            </a>{" "}
+            and we'll cancel it for you. Taxes may apply depending on where you live.
+          </p>
+          <p>
+            We never see or store your card number — Stripe handles payment. If a
+            payment fails, Plus stays on during Stripe's retry window and only turns
+            off if the subscription is finally cancelled; your data is never deleted
+            for a billing problem.
+          </p>
+          <p>
+            See our{" "}
+            <Link to="/terms" className="font-medium text-foreground underline underline-offset-2">
+              Terms of service
+            </Link>
+            ,{" "}
+            <Link
+              to="/privacy-policy"
+              className="font-medium text-foreground underline underline-offset-2"
+            >
+              Privacy policy
+            </Link>
+            , and{" "}
+            <Link to="/support" className="font-medium text-foreground underline underline-offset-2">
+              Support
+            </Link>{" "}
+            pages.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

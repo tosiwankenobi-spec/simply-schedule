@@ -15,6 +15,10 @@ import {
 } from "@/lib/auth-verification";
 import { Capacitor } from "@capacitor/core";
 import { googleReturnUrl, safeAuthNext } from "@/lib/google-auth-return";
+import {
+  nativeGoogleSignInAvailable,
+  signInWithGoogleNative,
+} from "@/lib/native-google-signin";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -70,12 +74,14 @@ function AuthPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   // Google OAuth through the Lovable broker signs in the external browser,
-  // not this WebView, and there is no native session handoff yet (see
-  // AUTHENTICATION.md). Presenting it as working in the Android app strands
-  // users on a disabled/waiting button, so the app offers email sign-in
-  // (Google-account users can set a password via Forgot password) until a
-  // reviewed one-time handoff ships in a native update.
+  // not this WebView. Native Google sign-in (Credential Manager +
+  // Supabase signInWithIdToken, see docs/native-google-signin.md) only
+  // activates when the installed Android build registers the plugin and
+  // VITE_GOOGLE_WEB_CLIENT_ID is set; until then the app honestly offers
+  // email sign-in (Google-account users can set a password via Forgot
+  // password) instead of stranding users on a broken button.
   const [isNativeApp] = useState(() => Capacitor.isNativePlatform());
+  const [nativeGoogleAvailable] = useState(() => nativeGoogleSignInAvailable());
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [verificationNotice, setVerificationNotice] = useState(
     verified ? "Email verified. Sign in to continue." : null,
@@ -254,9 +260,27 @@ function AuthPage() {
 
   async function handleGoogle() {
     if (isNativeApp) {
-      setAuthError(
-        "Google sign-in is not available in the Android app yet. Sign in with email below, or use Forgot password to set a password for your Google account email.",
-      );
+      if (!nativeGoogleAvailable) {
+        setAuthError(
+          "Google sign-in is not available in the Android app yet. Sign in with email below, or use Forgot password to set a password for your Google account email.",
+        );
+        return;
+      }
+      setLoading(true);
+      setAuthError(null);
+      try {
+        const result = await signInWithGoogleNative(supabase);
+        if (!result.ok) {
+          if (!result.cancelled) {
+            setAuthError(result.message);
+            toast.error("Google sign-in failed");
+          }
+          return;
+        }
+        goNext();
+      } finally {
+        setLoading(false);
+      }
       return;
     }
     setLoading(true);
@@ -587,7 +611,7 @@ function AuthPage() {
                 type="button"
                 variant="outline"
                 onClick={handleGoogle}
-                disabled={loading || isNativeApp}
+                disabled={loading || (isNativeApp && !nativeGoogleAvailable)}
                 className="h-11 w-full bg-background"
               >
                 <span className="mr-2 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background">
@@ -595,7 +619,7 @@ function AuthPage() {
                 </span>
                 {loading ? "Connecting…" : "Continue with Google"}
               </Button>
-              {isNativeApp ? (
+              {isNativeApp && !nativeGoogleAvailable ? (
                 <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
                   Google sign-in is not available in the Android app yet. Use email sign-in
                   above — if you normally use Google, choose Forgot password to set a password
