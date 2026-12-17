@@ -7,6 +7,7 @@ rebuilding anything.
 ## 1. Per-user Microsoft Outlook sync — DONE
 
 ### Current validation request
+
 - [ ] Verify workspace linkage, desktop sign-in/consent start and Android return handling.
 - [ ] Repair confirmed account-routing and reconnect blockers; add synthetic integration coverage.
 - [ ] Run automated checks; report genuine Microsoft consent limitations without publishing.
@@ -56,15 +57,18 @@ broken Google connection.
 
 Set up sender domain and email delivery for notification emails.
 
-## 10. "Why this plan?" explanations — NEXT
+## 10. "Why this plan?" explanations — DONE
 
 Tap any scheduled block to see why that time was chosen and what would change if
 it moved. Builds on the existing placement reasons and replan preview.
 
-## 11. Low-energy / emergency day mode — QUEUED
+## 11. Low-energy / emergency day mode — DONE
 
 One tap for sick, overwhelmed, travelling, family emergency. Keep essentials,
 postpone everything safe to move, with preview and undo.
+
+Onboarding to first plan (3-minute /welcome with progress, calendar connect-or-skip,
+inline first-task capture, sample day, clear next action on /today) shipped with 10–11.
 
 ## 12. Automatic task splitting — QUEUED
 

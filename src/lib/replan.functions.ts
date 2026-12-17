@@ -11,6 +11,12 @@ import {
   type ReplanPreview,
 } from "./replan-day";
 import {
+  buildLowEnergyPreview,
+  nextDate,
+  type LowEnergyPreview,
+  type TodayEvent,
+} from "./low-energy-day";
+import {
   PreviewExpiredError,
   previewIsExpired,
   selectApprovedMoves,
@@ -157,6 +163,89 @@ export const previewDayReplan = createServerFn({ method: "POST" })
     return preview;
   });
 
+/**
+ * Low-energy day: preview only. Essentials stay, safe flexible blocks are
+ * proposed for tomorrow, and applying reuses applyDayReplan's signed-proposal
+ * verification, database revalidation and undo — nothing moves silently.
+ */
+export const previewLowEnergyDay = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => contextSchema.parse(input))
+  .handler(async ({ data, context }): Promise<LowEnergyPreview> => {
+    const { prefsForDate } = await import("./tasks.server");
+    const { signPreview } = await import("./plan-preview.server");
+    const tomorrow = nextDate(data.date);
+    const bounds = dayBounds(data.date, data.timezoneOffsetMinutes);
+    const [tomorrowPrefs, appointmentsResult, tasksResult, todayEventsResult] = await Promise.all([
+      prefsForDate(context.supabase, context.userId, tomorrow),
+      context.supabase
+        .from("appointments")
+        .select("id,title,starts_at,ends_at,source,commitment_type,updated_at")
+        .eq("user_id", context.userId)
+        .eq("is_all_day", false)
+        .gte("starts_at", new Date(bounds.start).toISOString())
+        .lt("starts_at", new Date(bounds.end).toISOString())
+        .order("starts_at"),
+      context.supabase
+        .from("tasks")
+        .select(
+          "id,title,notes,estimated_min,priority,energy,deadline,status,scheduled_appointment_id,created_at",
+        )
+        .eq("user_id", context.userId)
+        .eq("status", "scheduled")
+        .not("scheduled_appointment_id", "is", null),
+      context.supabase
+        .from("schedule_hub_events")
+        .select("id,title,starts_at,ends_at,is_all_day,commitment_type,source,is_household_shared")
+        .gte("starts_at", new Date(bounds.start).toISOString())
+        .lt("starts_at", new Date(bounds.end).toISOString())
+        .order("starts_at"),
+    ]);
+    if (appointmentsResult.error) throw appointmentsResult.error;
+    if (tasksResult.error) throw tasksResult.error;
+    if (todayEventsResult.error) throw todayEventsResult.error;
+    const tomorrowBusy = await loadProtectedSchedule(
+      context.supabase,
+      context.userId,
+      tomorrow,
+      data.timezoneOffsetMinutes,
+      tomorrowPrefs.default_meeting_min,
+    );
+    const preview = buildLowEnergyPreview({
+      date: data.date,
+      previewId: crypto.randomUUID(),
+      nowMs: Date.now(),
+      timezoneOffsetMinutes: data.timezoneOffsetMinutes,
+      tomorrowPrefs,
+      tasks: (tasksResult.data ?? []) as TaskRow[],
+      appointments: (appointmentsResult.data ?? []) as ReplanAppointment[],
+      todayEvents: (todayEventsResult.data ?? []).flatMap((event) =>
+        event.id && event.starts_at
+          ? [
+              {
+                id: event.id,
+                title: event.title || "Busy",
+                starts_at: event.starts_at,
+                ends_at: event.ends_at,
+                is_all_day: event.is_all_day ?? false,
+                commitment_type: event.commitment_type ?? "fixed",
+                source: event.source ?? "chronos",
+                is_household_shared: event.is_household_shared ?? false,
+              } satisfies TodayEvent,
+            ]
+          : [],
+      ),
+      tomorrowBusy,
+    });
+    preview.signature = signPreview(
+      preview.previewId,
+      preview.date,
+      preview.generatedAt,
+      preview.moves as SignedMove[],
+    );
+    return preview;
+  });
+
 const moveSchema = z.object({
   appointmentId: z.string().uuid(),
   taskId: z.string().uuid(),
@@ -166,7 +255,7 @@ const moveSchema = z.object({
   fromEnd: z.string().datetime({ offset: true }),
   toStart: z.string().datetime({ offset: true }),
   toEnd: z.string().datetime({ offset: true }),
-  reason: z.enum(["missed", "conflict"]),
+  reason: z.enum(["missed", "conflict", "low-energy"]),
   conflictsWith: z.string().max(200).nullable(),
 });
 

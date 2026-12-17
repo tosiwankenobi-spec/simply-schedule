@@ -29,7 +29,7 @@ export type ReplanMove = {
   fromEnd: string;
   toStart: string;
   toEnd: string;
-  reason: "missed" | "conflict";
+  reason: "missed" | "conflict" | "low-energy";
   conflictsWith: string | null;
   /** The block's last-changed stamp when this proposal was worked out. */
   version: string;

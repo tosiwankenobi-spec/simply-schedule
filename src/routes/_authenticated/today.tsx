@@ -16,6 +16,9 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { TaskNudge } from "@/components/TaskNudge";
 import { NowRecommendation } from "@/components/NowRecommendation";
 import { DayReplanner } from "@/components/DayReplanner";
+import { LowEnergyDay } from "@/components/LowEnergyDay";
+import { PlanItemWhy } from "@/components/PlanItemWhy";
+import { SampleDayPreview } from "@/components/SampleDayPreview";
 import { PlanHistory } from "@/components/PlanHistory";
 import { CapacityForecast } from "@/components/CapacityForecast";
 import { TravelGuidanceCard } from "@/components/TravelGuidance";
@@ -127,17 +130,36 @@ function TodayPage() {
                   </p>
                 </div>
               </div>
-              <Button
-                asChild
-                variant="ghost"
-                className="h-11 w-full rounded-xl bg-paper text-ink hover:bg-paper/90 hover:text-ink sm:w-auto"
-              >
-                <Link to="/welcome">
-                  Start setup <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
+              <div className="flex w-full flex-col gap-2 sm:w-auto">
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="h-11 w-full rounded-xl bg-paper text-ink hover:bg-paper/90 hover:text-ink sm:w-auto"
+                >
+                  <Link to="/welcome">
+                    Start 3-minute setup <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="h-11 w-full rounded-xl border border-paper/25 text-paper hover:bg-paper/10 hover:text-paper sm:w-auto"
+                >
+                  <Link to="/setup/sync">Connect a calendar</Link>
+                </Button>
+              </div>
             </div>
           </section>
+        ) : null}
+
+        {!isLoading &&
+        !tasksLoading &&
+        !isError &&
+        list.length === 0 &&
+        (tasks ?? []).length === 0 ? (
+          <div className="mt-5">
+            <SampleDayPreview />
+          </div>
         ) : null}
 
         <div className="mt-2 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -212,12 +234,24 @@ function TodayPage() {
                   <div className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
                 </div>
               ) : todayList.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-border bg-card/45 px-5 py-10 text-center text-sm text-muted-foreground">
-                  Your timeline is open today.
-                </p>
+                <div className="rounded-2xl border border-dashed border-border bg-card/45 px-5 py-8 text-center">
+                  <p className="text-sm text-muted-foreground">Your timeline is open today.</p>
+                  <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                    Next action: add one task or connect a calendar, and Chronos-V will synthesize a
+                    plan around it.
+                  </p>
+                  <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+                    <Button asChild className="min-h-11">
+                      <Link to="/welcome">Add your first task</Link>
+                    </Button>
+                    <Button asChild variant="outline" className="min-h-11">
+                      <Link to="/setup/sync">Connect a calendar</Link>
+                    </Button>
+                  </div>
+                </div>
               ) : (
                 <ol className="space-y-3">
-                  {todayList.map((appointment) => (
+                  {todayList.map((appointment, index) => (
                     <li
                       key={appointment.id}
                       className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3"
@@ -257,6 +291,17 @@ function TodayPage() {
                           <CommitmentBadge event={appointment} />
                           {appointment.is_all_day ? <AllDayBadge /> : null}
                         </div>
+                        <PlanItemWhy
+                          event={appointment}
+                          task={
+                            (tasks ?? []).find(
+                              (task) => task.scheduled_appointment_id === appointment.id,
+                            ) ?? null
+                          }
+                          previous={todayList[index - 1] ?? null}
+                          next={todayList[index + 1] ?? null}
+                          today={today}
+                        />
                       </div>
                     </li>
                   ))}
@@ -282,6 +327,7 @@ function TodayPage() {
               <TravelGuidanceCard />
             </div>
             <div className="[&>section]:mt-4">
+              <LowEnergyDay />
               <DayReplanner />
               <PlanHistory />
             </div>

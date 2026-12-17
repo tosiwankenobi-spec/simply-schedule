@@ -16,11 +16,10 @@ export type PlanChange = {
   fromEnd: string;
   toStart: string;
   toEnd: string;
-  reason: "missed" | "conflict";
+  reason: "missed" | "conflict" | "low-energy";
   /** The block's version stamp right after the plan moved it, when recorded. */
   appliedVersion?: string;
 };
-
 
 export type PlanRunSummary = {
   id: string;
@@ -86,14 +85,20 @@ export function classifyUndo(change: PlanChange, current: CurrentBlock): UndoLin
       explanation: "This block no longer exists, so there is nothing to put back.",
     };
   }
-  if (sameInstant(current.starts_at, change.fromStart) && sameInstant(current.ends_at, change.fromEnd)) {
+  if (
+    sameInstant(current.starts_at, change.fromStart) &&
+    sameInstant(current.ends_at, change.fromEnd)
+  ) {
     return {
       change,
       outcome: "already-restored",
       explanation: "Already back at its original time.",
     };
   }
-  if (sameInstant(current.starts_at, change.toStart) && sameInstant(current.ends_at, change.toEnd)) {
+  if (
+    sameInstant(current.starts_at, change.toStart) &&
+    sameInstant(current.ends_at, change.toEnd)
+  ) {
     if (current.commitment_type !== undefined && current.commitment_type !== "flexible") {
       return {
         change,
@@ -137,11 +142,13 @@ export function summarizeUndo(lines: UndoLine[]) {
 export function summarizePlan(changes: PlanChange[]) {
   if (changes.length === 0) return "No blocks moved.";
   const missed = changes.filter((change) => change.reason === "missed").length;
-  const conflict = changes.length - missed;
+  const lowEnergy = changes.filter((change) => change.reason === "low-energy").length;
+  const conflict = changes.length - missed - lowEnergy;
   const parts = [
     `${changes.length} block${changes.length === 1 ? "" : "s"} moved`,
     missed > 0 ? `${missed} missed` : null,
     conflict > 0 ? `${conflict} conflicting` : null,
+    lowEnergy > 0 ? `${lowEnergy} postponed for a low-energy day` : null,
   ].filter(Boolean);
   return parts.join(" · ");
 }
@@ -156,24 +163,34 @@ export function parsePlanChanges(value: unknown): PlanChange[] {
   return value.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const row = entry as Record<string, unknown>;
-    const strings = ["appointmentId", "taskId", "title", "fromStart", "fromEnd", "toStart", "toEnd"];
+    const strings = [
+      "appointmentId",
+      "taskId",
+      "title",
+      "fromStart",
+      "fromEnd",
+      "toStart",
+      "toEnd",
+    ];
     if (strings.some((field) => typeof row[field] !== "string")) return [];
-    const reason = row['reason'] === "missed" || row['reason'] === "conflict" ? row['reason'] : "conflict";
+    const reason =
+      row["reason"] === "missed" || row["reason"] === "conflict" || row["reason"] === "low-energy"
+        ? row["reason"]
+        : "conflict";
     return [
       {
-        appointmentId: row['appointmentId'] as string,
-        taskId: row['taskId'] as string,
-        title: row['title'] as string,
-        fromStart: row['fromStart'] as string,
-        fromEnd: row['fromEnd'] as string,
-        toStart: row['toStart'] as string,
-        toEnd: row['toEnd'] as string,
+        appointmentId: row["appointmentId"] as string,
+        taskId: row["taskId"] as string,
+        title: row["title"] as string,
+        fromStart: row["fromStart"] as string,
+        fromEnd: row["fromEnd"] as string,
+        toStart: row["toStart"] as string,
+        toEnd: row["toEnd"] as string,
         reason,
-        ...(typeof row['appliedVersion'] === "string"
-          ? { appliedVersion: row['appliedVersion'] }
+        ...(typeof row["appliedVersion"] === "string"
+          ? { appliedVersion: row["appliedVersion"] }
           : {}),
       },
-
     ];
   });
 }

@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   ArrowRight,
   CalendarDays,
@@ -11,6 +13,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SampleDayPreview } from "@/components/SampleDayPreview";
+import { upsertTask } from "@/lib/tasks.functions";
+import { nextWelcomeAction } from "@/lib/welcome-progress";
 import { getWelcomeProgress } from "@/lib/welcome.functions";
 
 export const Route = createFileRoute("/_authenticated/welcome")({
@@ -74,14 +80,35 @@ const OUTCOMES = [
 ] as const;
 
 function WelcomePage() {
+  const queryClient = useQueryClient();
+  const [calendarSkipped, setCalendarSkipped] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskMinutes, setTaskMinutes] = useState(30);
   const progress = useQuery({
     queryKey: ["welcome-progress"],
     queryFn: () => getWelcomeProgress(),
     retry: false,
   });
   const completed = progress.data?.completed ?? 0;
-  const allReady = completed === 3;
   const firstIncomplete = SETUP_STEPS.findIndex((step) => !progress.data?.[step.progressKey]);
+  const nextAction = progress.data ? nextWelcomeAction(progress.data, { calendarSkipped }) : null;
+
+  const addFirstTask = useMutation({
+    mutationFn: () =>
+      upsertTask({
+        data: { title: taskTitle.trim(), estimated_min: taskMinutes, priority: 1, energy: "any" },
+      }),
+    onSuccess: async () => {
+      setTaskTitle("");
+      toast.success("First task captured — it will appear in today's plan.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["welcome-progress"] }),
+        queryClient.invalidateQueries({ queryKey: ["tasks"] }),
+      ]);
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "That task could not be saved."),
+  });
 
   return (
     <main className="verolane-wash relative min-h-screen overflow-hidden bg-background">
@@ -235,26 +262,116 @@ function WelcomePage() {
                   >
                     {isReady ? step.reviewAction : step.action} <ArrowRight className="h-4 w-4" />
                   </Link>
+                  {step.progressKey === "calendarReady" && !isReady && (
+                    <button
+                      type="button"
+                      onClick={() => setCalendarSkipped((value) => !value)}
+                      aria-pressed={calendarSkipped}
+                      className="mt-3 min-h-10 self-start rounded-full px-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-ember"
+                    >
+                      {calendarSkipped
+                        ? "Calendar skipped for now — tap to undo"
+                        : "Skip calendar for now"}
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ol>
 
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <section
+              id="first-task"
+              aria-labelledby="first-task-heading"
+              className="rounded-3xl border border-border/80 bg-card/90 p-5 shadow-[0_16px_45px_rgba(0,46,40,0.045)] sm:p-6"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ember">
+                Optional, 30 seconds
+              </p>
+              <h3 id="first-task-heading" className="mt-1 font-serif text-2xl text-ink">
+                Capture your first task
+              </h3>
+              {progress.data?.taskCaptured ? (
+                <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-leaf" />
+                  Captured. Open today and Chronos-V will help place it around your commitments.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    One real priority is enough. It stays a task until you approve a plan that
+                    schedules it — nothing is placed silently.
+                  </p>
+                  <label className="mt-4 block text-sm font-medium text-ink" htmlFor="welcome-task">
+                    What matters next?
+                  </label>
+                  <Input
+                    id="welcome-task"
+                    value={taskTitle}
+                    onChange={(event) => setTaskTitle(event.target.value)}
+                    placeholder="e.g. Finish the report draft"
+                    maxLength={200}
+                    className="mt-2 min-h-11"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && taskTitle.trim() && !addFirstTask.isPending) {
+                        addFirstTask.mutate();
+                      }
+                    }}
+                  />
+                  <div
+                    className="mt-3 flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Estimated time"
+                  >
+                    {[15, 30, 60, 90].map((minutes) => (
+                      <button
+                        key={minutes}
+                        type="button"
+                        aria-pressed={taskMinutes === minutes}
+                        onClick={() => setTaskMinutes(minutes)}
+                        className={`min-h-10 rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ember ${
+                          taskMinutes === minutes
+                            ? "border-ink bg-ink text-paper"
+                            : "border-border bg-card text-muted-foreground hover:text-ink"
+                        }`}
+                      >
+                        {minutes}m
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    className="mt-4 min-h-11 w-full rounded-xl sm:w-auto"
+                    disabled={!taskTitle.trim() || addFirstTask.isPending}
+                    onClick={() => addFirstTask.mutate()}
+                  >
+                    {addFirstTask.isPending ? "Saving…" : "Add first task"}
+                  </Button>
+                </>
+              )}
+            </section>
+            <SampleDayPreview compact />
+          </div>
+
           <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-3xl border border-border/80 bg-card/70 p-5 text-center sm:flex-row sm:p-6 sm:text-left">
             <div>
               <p className="font-serif text-xl text-ink">
-                {allReady ? "Your foundation is ready." : "Ready to look around first?"}
+                {nextAction ? `Next: ${nextAction.title}` : "Ready to look around first?"}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {allReady
-                  ? "Chronos-V can now build around your real rhythm and priorities."
-                  : "You can return to every setup option whenever you need it."}
+                {nextAction?.description ??
+                  "You can return to every setup option whenever you need it."}
               </p>
             </div>
             <Button asChild className="h-11 w-full rounded-xl px-5 sm:w-auto">
-              <Link to="/today">
-                Open today <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
+              {nextAction && nextAction.to === "/welcome" ? (
+                <a href="#first-task">
+                  {nextAction.cta} <ArrowRight className="ml-2 h-4 w-4" />
+                </a>
+              ) : (
+                <Link to={nextAction?.to ?? "/today"}>
+                  {nextAction?.cta ?? "Open today"} <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              )}
             </Button>
           </div>
         </section>

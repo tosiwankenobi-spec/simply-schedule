@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { summarizeWelcomeProgress } from "../src/lib/welcome-progress";
+import { nextWelcomeAction, summarizeWelcomeProgress } from "../src/lib/welcome-progress";
 
 describe("welcome progress", () => {
   test("starts empty without inventing completion", () => {
@@ -37,5 +37,25 @@ describe("welcome progress", () => {
     expect(synced.completed).toBe(2);
     expect(imported.calendarReady).toBe(true);
     expect(imported.completed).toBe(3);
+  });
+  test("next action walks rhythm, calendar, first task, then today", () => {
+    const base = { rhythmReady: false, calendarReady: false, taskCaptured: false };
+    expect(nextWelcomeAction(base).to).toBe("/planner/preferences");
+    expect(nextWelcomeAction({ ...base, rhythmReady: true }).to).toBe("/setup/sync");
+    expect(nextWelcomeAction({ ...base, rhythmReady: true }, { calendarSkipped: true }).to).toBe(
+      "/welcome",
+    );
+    expect(
+      nextWelcomeAction({ rhythmReady: true, calendarReady: true, taskCaptured: true }).to,
+    ).toBe("/today");
+  });
+
+  test("skipping the calendar never blocks reaching today's plan", () => {
+    expect(
+      nextWelcomeAction(
+        { rhythmReady: true, calendarReady: false, taskCaptured: true },
+        { calendarSkipped: true },
+      ).to,
+    ).toBe("/today");
   });
 });
