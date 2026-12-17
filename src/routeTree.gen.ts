@@ -14,7 +14,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRouteImport } from './routes/[.well-known]/assetlinks[.]json'
 import { Route as Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRouteImport } from './routes/[.well-known]/microsoft-identity-association[.]json'
@@ -35,6 +37,7 @@ import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedTomorrowRouteImport } from './routes/_authenticated/tomorrow'
 import { Route as AuthenticatedWeeklyResetRouteImport } from './routes/_authenticated/weekly-reset'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe-webhook'
 import { Route as AuthGoogleReturnRouteImport } from './routes/auth.google-return'
 import { Route as AuthGoogleStartRouteImport } from './routes/auth.google-start'
 import { Route as BookTokenRouteImport } from './routes/book.$token'
@@ -46,6 +49,7 @@ import { Route as AuthenticatedSetupGmailRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSetupNotificationsRouteImport } from './routes/_authenticated/setup.notifications'
 import { Route as AuthenticatedSetupOutlookRouteImport } from './routes/_authenticated/setup.outlook'
 import { Route as AuthenticatedSetupSyncRouteImport } from './routes/_authenticated/setup.sync'
+import { Route as ApiCronPushRemindersRouteImport } from './routes/api/cron/push-reminders'
 import { Route as OauthMicrosoftReturnRouteImport } from './routes/oauth/microsoft/return'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -73,9 +77,19 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   id: '/privacy-policy',
   path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -186,6 +200,11 @@ const AuthenticatedWelcomeRoute = AuthenticatedWelcomeRouteImport.update({
   path: '/welcome',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe-webhook',
+  path: '/api/stripe-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthGoogleReturnRoute = AuthGoogleReturnRouteImport.update({
   id: '/google-return',
   path: '/google-return',
@@ -246,6 +265,11 @@ const AuthenticatedSetupSyncRoute = AuthenticatedSetupSyncRouteImport.update({
   path: '/setup/sync',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiCronPushRemindersRoute = ApiCronPushRemindersRouteImport.update({
+  id: '/api/cron/push-reminders',
+  path: '/api/cron/push-reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthMicrosoftReturnRoute = OauthMicrosoftReturnRouteImport.update({
   id: '/oauth/microsoft/return',
   path: '/oauth/microsoft/return',
@@ -263,7 +287,9 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -284,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/book/$token': typeof BookTokenRoute
@@ -295,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/setup/notifications': typeof AuthenticatedSetupNotificationsRoute
   '/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/setup/sync': typeof AuthenticatedSetupSyncRoute
+  '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -303,7 +331,9 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -324,6 +354,7 @@ export interface FileRoutesByTo {
   '/tomorrow': typeof AuthenticatedTomorrowRoute
   '/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/book/$token': typeof BookTokenRoute
@@ -335,6 +366,7 @@ export interface FileRoutesByTo {
   '/setup/notifications': typeof AuthenticatedSetupNotificationsRoute
   '/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/setup/sync': typeof AuthenticatedSetupSyncRoute
+  '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -345,7 +377,9 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/index': typeof Char91indexChar93Route
   '/mcp': typeof McpRoute
+  '/pricing': typeof PricingRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/.well-known/assetlinks.json': typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   '/.well-known/microsoft-identity-association.json': typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
@@ -366,6 +400,7 @@ export interface FileRoutesById {
   '/_authenticated/tomorrow': typeof AuthenticatedTomorrowRoute
   '/_authenticated/weekly-reset': typeof AuthenticatedWeeklyResetRoute
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
+  '/api/stripe-webhook': typeof ApiStripeWebhookRoute
   '/auth/google-return': typeof AuthGoogleReturnRoute
   '/auth/google-start': typeof AuthGoogleStartRoute
   '/book/$token': typeof BookTokenRoute
@@ -377,6 +412,7 @@ export interface FileRoutesById {
   '/_authenticated/setup/notifications': typeof AuthenticatedSetupNotificationsRoute
   '/_authenticated/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/_authenticated/setup/sync': typeof AuthenticatedSetupSyncRoute
+  '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -387,7 +423,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -408,6 +446,7 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/book/$token'
@@ -419,6 +458,7 @@ export interface FileRouteTypes {
     | '/setup/notifications'
     | '/setup/outlook'
     | '/setup/sync'
+    | '/api/cron/push-reminders'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -427,7 +467,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -448,6 +490,7 @@ export interface FileRouteTypes {
     | '/tomorrow'
     | '/weekly-reset'
     | '/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/book/$token'
@@ -459,6 +502,7 @@ export interface FileRouteTypes {
     | '/setup/notifications'
     | '/setup/outlook'
     | '/setup/sync'
+    | '/api/cron/push-reminders'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   id:
@@ -468,7 +512,9 @@ export interface FileRouteTypes {
     | '/auth'
     | '/index'
     | '/mcp'
+    | '/pricing'
     | '/privacy-policy'
+    | '/support'
     | '/terms'
     | '/.well-known/assetlinks.json'
     | '/.well-known/microsoft-identity-association.json'
@@ -489,6 +535,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tomorrow'
     | '/_authenticated/weekly-reset'
     | '/_authenticated/welcome'
+    | '/api/stripe-webhook'
     | '/auth/google-return'
     | '/auth/google-start'
     | '/book/$token'
@@ -500,6 +547,7 @@ export interface FileRouteTypes {
     | '/_authenticated/setup/notifications'
     | '/_authenticated/setup/outlook'
     | '/_authenticated/setup/sync'
+    | '/api/cron/push-reminders'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -510,13 +558,17 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   Char91indexChar93Route: typeof Char91indexChar93Route
   McpRoute: typeof McpRoute
+  PricingRoute: typeof PricingRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute
   Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   BookTokenRoute: typeof BookTokenRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiCronPushRemindersRoute: typeof ApiCronPushRemindersRoute
   OauthMicrosoftReturnRoute: typeof OauthMicrosoftReturnRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -558,11 +610,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy-policy': {
       id: '/privacy-policy'
       path: '/privacy-policy'
       fullPath: '/privacy-policy'
       preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -705,6 +771,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWelcomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/stripe-webhook': {
+      id: '/api/stripe-webhook'
+      path: '/api/stripe-webhook'
+      fullPath: '/api/stripe-webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/google-return': {
       id: '/auth/google-return'
       path: '/google-return'
@@ -781,6 +854,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/setup/sync'
       preLoaderRoute: typeof AuthenticatedSetupSyncRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/cron/push-reminders': {
+      id: '/api/cron/push-reminders'
+      path: '/api/cron/push-reminders'
+      fullPath: '/api/cron/push-reminders'
+      preLoaderRoute: typeof ApiCronPushRemindersRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/oauth/microsoft/return': {
       id: '/oauth/microsoft/return'
@@ -881,7 +961,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   Char91indexChar93Route: Char91indexChar93Route,
   McpRoute: McpRoute,
+  PricingRoute: PricingRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute:
     Char91DotwellKnownChar93AssetlinksChar91DotChar93jsonRoute,
@@ -889,8 +971,10 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93MicrosoftIdentityAssociationChar91DotChar93jsonRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   BookTokenRoute: BookTokenRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiCronPushRemindersRoute: ApiCronPushRemindersRoute,
   OauthMicrosoftReturnRoute: OauthMicrosoftReturnRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

@@ -268,6 +268,8 @@ export const parseNaturalLanguageCapture = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<CaptureDraft> => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Natural-language capture is not connected yet.");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "capture_parse");
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
     const localNow = new Date(nowMs - data.tzOffsetMin * 60000).toISOString().replace("Z", "");

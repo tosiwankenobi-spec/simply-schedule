@@ -123,6 +123,21 @@ export const sweepNotifications = createServerFn({ method: "POST" })
       .maybeSingle();
     const prefs = (prefRow as NotifPrefs | null) ?? DEFAULT_PREFS;
 
+    // Remember the device timezone so the scheduled server sweep can
+    // honour quiet hours while the app is closed. Best-effort: the
+    // column arrives with the cron migration, so ignore failures.
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: data.timeZone });
+      await context.supabase
+        .from("notification_prefs")
+        .upsert(
+          { user_id: context.userId, timezone: data.timeZone } as never,
+          { onConflict: "user_id" },
+        );
+    } catch {
+      // Invalid timezone or column not migrated yet — sweep continues.
+    }
+
     const now = Date.now();
     const longestLeadMinutes = Math.max(26 * 60, ...prefs.appointment_lead_min);
     const horizon = new Date(now + (longestLeadMinutes + 15) * 60000).toISOString();

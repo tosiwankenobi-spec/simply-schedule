@@ -22,6 +22,20 @@ until Jeff completes the Stripe steps below.
   only) and `chronos_ai_usage` + `chronos_record_ai_use` RPC.
   Reads degrade to the free plan if the table is not migrated yet.
 
+AI caps are enforced (2026-12-17): `assertAiUseAllowed` in
+`billing.server.ts` records one action before every AI request —
+planner (optimize day / plan task / plan week), natural-language
+capture, appointment parsing, daily briefing, and Smart Inbox (one
+action per email extracted, Gmail and Outlook; a scan that hits the
+cap returns the suggestions found so far with a plain-language
+warning). Refusals are fail-closed: if usage recording is
+unavailable (e.g. the billing migration has not applied yet) the AI
+action is refused with a friendly message instead of spending
+Lovable credits uncapped. Plan reads still degrade to Free when the
+billing tables are missing, and /pricing keeps showing "Plus
+checkout opens soon" until Stripe secrets exist. Non-AI features,
+export, delete, and disconnect are never capped.
+
 Plan mapping: `active` / `trialing` / `past_due` (grace during Stripe
 retries) → Plus; anything else → Free. A billing problem never deletes
 user data.

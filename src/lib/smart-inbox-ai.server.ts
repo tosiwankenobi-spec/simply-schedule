@@ -5,7 +5,14 @@ export async function extractSmartInboxSuggestion(
   lovableKey: string,
   nowIso: string,
   tzOffsetMin: number,
+  // Every email extraction is one AI action against the daily cap
+  // (Free 30/day, Plus 500/day). Required so no caller can spend
+  // Lovable credits uncapped; refused actions throw AiUseLimitError
+  // before the AI request is made.
+  capGate: { userId: string; kind: "smart_inbox_gmail" | "smart_inbox_outlook" },
 ): Promise<ParsedSmartInboxSuggestion | null> {
+  const { assertAiUseAllowed } = await import("./billing.server");
+  await assertAiUseAllowed(capGate.userId, capGate.kind);
   const localNow = new Date(Date.now() - tzOffsetMin * 60000).toISOString().replace("Z", "");
   const system = `You extract one useful schedule or task suggestion from an email only when the obligation is explicit.
 

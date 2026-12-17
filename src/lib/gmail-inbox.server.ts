@@ -201,6 +201,7 @@ function loggedMessageIds(
 
 async function extractCandidate(
   id: string,
+  userId: string,
   lovableKey: string,
   gmailKey: string,
   nowIso: string,
@@ -220,6 +221,7 @@ async function extractCandidate(
     lovableKey,
     nowIso,
     tzOffsetMin,
+    { userId, kind: "smart_inbox_gmail" },
   );
   if (!parsed || !parsed.title) return null;
   return {
@@ -295,12 +297,13 @@ export async function scanSmartInbox(
   let skipped = 0;
   let completedExtractions = 0;
   let firstExtractionError: Error | null = null;
+  let aiLimitError: Error | null = null;
   const nowIso = new Date().toISOString();
 
   for (let index = 0; index < pendingIds.length; index += 3) {
     const batch = pendingIds.slice(index, index + 3);
     const results = await Promise.allSettled(
-      batch.map((id) => extractCandidate(id, lovableKey, gmailKey, nowIso, tzOffsetMin)),
+      batch.map((id) => extractCandidate(id, userId, lovableKey, gmailKey, nowIso, tzOffsetMin)),
     );
     for (const result of results) {
       if (result.status === "fulfilled") {
@@ -309,11 +312,24 @@ export async function scanSmartInbox(
         else skipped++;
       } else {
         skipped++;
+        if (
+          result.reason instanceof Error &&
+          result.reason.name === "AiUseLimitError" &&
+          !aiLimitError
+        ) {
+          aiLimitError = result.reason;
+        }
         if (!firstExtractionError) {
           firstExtractionError =
             result.reason instanceof Error ? result.reason : new Error("Email extraction failed.");
         }
       }
+    }
+    // Daily AI cap reached: stop scanning instead of refusing every
+    // remaining email; candidates already found are still returned.
+    if (aiLimitError) {
+      skipped += Math.max(0, pendingIds.length - (index + 3));
+      break;
     }
   }
 
@@ -345,6 +361,7 @@ export async function scanSmartInbox(
     alreadyHandled: ids.filter((id) => existing.has(id) || acceptedTasks.has(id)).length,
     dismissed: ids.filter((id) => dismissed.has(id)).length,
     skipped,
+    ...(aiLimitError ? { warning: aiLimitError.message } : {}),
   };
 }
 

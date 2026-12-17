@@ -18,6 +18,8 @@ export type NotifPrefs = TravelPreferences & {
   nudge_interval_min: number;
   quiet_start: string;
   quiet_end: string;
+  /** IANA timezone saved by the in-app sweep for the server cron sweep. */
+  timezone?: string | null;
 };
 
 export const NOTIF_COLS =

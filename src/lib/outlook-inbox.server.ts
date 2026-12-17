@@ -226,6 +226,7 @@ function loggedKeys(
 
 async function extractCandidate(
   message: GraphMessage,
+  userId: string,
   connectionKey: string,
   fingerprint: string,
   lovableKey: string,
@@ -245,6 +246,7 @@ async function extractCandidate(
     lovableKey,
     nowIso,
     tzOffsetMin,
+    { userId, kind: "smart_inbox_outlook" },
   );
   if (!parsed) return null;
   const candidate: SmartInboxCandidate = {
@@ -332,13 +334,14 @@ export async function scanOutlookInbox(
   let skipped = 0;
   let completed = 0;
   let firstError: Error | null = null;
+  let aiLimitError: Error | null = null;
   const nowIso = new Date().toISOString();
   for (let index = 0; index < pending.length; index += 3) {
     const results = await Promise.allSettled(
       pending
         .slice(index, index + 3)
         .map(({ message }) =>
-          extractCandidate(message, connectionKey, fingerprint, lovableKey, nowIso, tzOffsetMin),
+          extractCandidate(message, userId, connectionKey, fingerprint, lovableKey, nowIso, tzOffsetMin),
         ),
     );
     for (const result of results) {
@@ -348,10 +351,21 @@ export async function scanOutlookInbox(
         else skipped++;
       } else {
         skipped++;
+        if (
+          result.reason instanceof Error &&
+          result.reason.name === "AiUseLimitError" &&
+          !aiLimitError
+        ) {
+          aiLimitError = result.reason;
+        }
         if (!firstError)
           firstError =
             result.reason instanceof Error ? result.reason : new Error("Email extraction failed.");
       }
+    }
+    if (aiLimitError) {
+      skipped += Math.max(0, pending.length - (index + 3));
+      break;
     }
   }
   if (pending.length > 0 && completed === 0 && firstError) throw firstError;
@@ -400,6 +414,7 @@ export async function scanOutlookInbox(
     ).length,
     dismissed: identities.filter((item) => dismissed.has(item.key)).length,
     skipped,
+    ...(aiLimitError ? { warning: aiLimitError.message } : {}),
   };
 }
 

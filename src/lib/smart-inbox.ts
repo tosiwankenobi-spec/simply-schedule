@@ -25,6 +25,8 @@ export type SmartInboxScanResult = {
   alreadyHandled: number;
   dismissed: number;
   skipped: number;
+  /** Set when the daily AI cap stopped the scan part-way; candidates found so far are still returned. */
+  warning?: string;
 };
 
 export type SmartInboxAcceptResult = {

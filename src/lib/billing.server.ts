@@ -168,10 +168,16 @@ async function readSubscriptionRow(userId: string): Promise<SubscriptionRow | nu
   return data;
 }
 
-export async function getBillingState(userId: string): Promise<BillingState> {
-  const configured = stripeConfigured();
+export async function getBillingState(
+  userId: string,
+  deps: {
+    readRow?: (userId: string) => Promise<SubscriptionRow | null>;
+    configured?: boolean;
+  } = {},
+): Promise<BillingState> {
+  const configured = deps.configured ?? stripeConfigured();
   try {
-    const row = await readSubscriptionRow(userId);
+    const row = await (deps.readRow ?? readSubscriptionRow)(userId);
     if (!row) return { ...FREE_BILLING_STATE, checkoutConfigured: configured };
     const status = (row.status || "none") as SubscriptionStatus;
     return {
@@ -201,39 +207,112 @@ export async function getPlanForUser(userId: string): Promise<PlanId> {
 /* AI fair-use caps                                                    */
 /* ------------------------------------------------------------------ */
 
+export type AiUseResult = {
+  allowed: boolean;
+  usedToday: number;
+  cap: number;
+  plan: PlanId;
+  reason: "ok" | "cap_reached" | "unavailable";
+};
+
+/** Friendly, plain-language copy for a refused AI action. */
+export function aiCapErrorMessage(result: AiUseResult): string {
+  if (result.reason === "unavailable") {
+    return "AI is paused for a moment while we check your daily limit. Please try again shortly \u2014 your plan and data are unaffected, and everything non-AI keeps working.";
+  }
+  if (result.plan === "plus") {
+    return `You've used today's ${result.cap} Plus AI actions. They reset at midnight UTC; everything non-AI keeps working.`;
+  }
+  return `You've used today's ${result.cap} free AI actions. They reset at midnight UTC \u2014 Plus raises the limit to 500 a day (see Pricing), and everything non-AI keeps working.`;
+}
+
+/** Thrown by assertAiUseAllowed; Smart Inbox uses it to stop a scan cleanly. */
+export class AiUseLimitError extends Error {
+  readonly result: AiUseResult;
+  constructor(result: AiUseResult) {
+    super(aiCapErrorMessage(result));
+    this.name = "AiUseLimitError";
+    this.result = result;
+  }
+}
+
+export type RecordAiUseDeps = {
+  getPlan?: (userId: string) => Promise<PlanId>;
+  rpc?: (
+    userId: string,
+    kind: string,
+    day: string,
+  ) => Promise<{ data: number | null; error: { message: string } | null }>;
+};
+
 /**
  * Record one AI action and report whether it is within the plan cap.
- * Call this before spending Lovable AI credits. If the usage table is
- * not migrated yet, allows the action (fail-open for availability) but
- * logs loudly — caps become enforceable as soon as the migration lands.
+ * Call this BEFORE spending Lovable AI credits. Fail-closed: if the
+ * usage table/RPC is unavailable (e.g. billing migration not applied
+ * yet) the action is refused rather than spending credits uncapped.
+ * Plan reads still degrade to Free (getBillingState), so a missing
+ * billing migration means the Free cap applies once usage recording
+ * works, and no AI spend happens until it does.
  * Export/delete/disconnect must never call this.
  */
 export async function recordAiUse(
   userId: string,
   kind: string,
-): Promise<{ allowed: boolean; usedToday: number; cap: number; plan: PlanId }> {
-  const plan = await getPlanForUser(userId);
+  deps: RecordAiUseDeps = {},
+): Promise<AiUseResult> {
+  const plan = await (deps.getPlan ?? getPlanForUser)(userId);
   const cap = aiCapForPlan(plan);
   const today = new Date().toISOString().slice(0, 10);
   try {
-    const admin = (await adminClient()) as never as {
-      rpc: (
-        fn: string,
-        args: Record<string, unknown>,
-      ) => Promise<{ data: number | null; error: { message: string } | null }>;
-    };
-    const { data, error } = await admin.rpc("chronos_record_ai_use", {
-      p_user_id: userId,
-      p_kind: kind.slice(0, 64),
-      p_day: today,
-    });
+    const rpc =
+      deps.rpc ??
+      (async (uid: string, k: string, day: string) => {
+        const admin = (await adminClient()) as never as {
+          rpc: (
+            fn: string,
+            args: Record<string, unknown>,
+          ) => Promise<{ data: number | null; error: { message: string } | null }>;
+        };
+        return admin.rpc("chronos_record_ai_use", {
+          p_user_id: uid,
+          p_kind: k,
+          p_day: day,
+        });
+      });
+    const { data, error } = await rpc(userId, kind.slice(0, 64), today);
     if (error) throw error;
-    const usedToday = typeof data === "number" ? data : 0;
-    return { allowed: usedToday <= cap, usedToday, cap, plan };
+    if (typeof data !== "number" || !Number.isFinite(data)) {
+      throw new Error("AI usage recording returned no count");
+    }
+    const usedToday = data;
+    const allowed = usedToday <= cap;
+    return {
+      allowed,
+      usedToday,
+      cap,
+      plan,
+      reason: allowed ? "ok" : "cap_reached",
+    };
   } catch (error) {
-    console.error("AI usage recording unavailable; allowing action", error);
-    return { allowed: true, usedToday: 0, cap, plan };
+    console.error("AI usage recording unavailable; refusing AI action (fail-closed)", error);
+    return { allowed: false, usedToday: 0, cap, plan, reason: "unavailable" };
   }
+}
+
+/**
+ * Gate one AI call site: records the action and throws a friendly
+ * AiUseLimitError when the daily cap is reached or usage recording is
+ * unavailable. Call immediately before the AI request, after cheaper
+ * validation, so refused/unconfigured calls don't burn the cap.
+ */
+export async function assertAiUseAllowed(
+  userId: string,
+  kind: string,
+  deps: RecordAiUseDeps = {},
+): Promise<AiUseResult> {
+  const result = await recordAiUse(userId, kind, deps);
+  if (!result.allowed) throw new AiUseLimitError(result);
+  return result;
 }
 
 /* ------------------------------------------------------------------ */

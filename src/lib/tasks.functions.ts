@@ -245,6 +245,8 @@ export const dailyBriefing = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<Briefing> => {
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "daily_briefing");
     const { prefsForDate, callAIJson, rankTasks } = await import("./tasks.server");
     const prefs = await prefsForDate(context.supabase, context.userId, data.date);
 

@@ -18,9 +18,11 @@ export type ParsedAppointment = {
 export const parseAppointmentWithAI = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => parseSchema.parse(input))
-  .handler(async ({ data }): Promise<ParsedAppointment> => {
+  .handler(async ({ data, context }): Promise<ParsedAppointment> => {
     const LOVABLE_API_KEY = process.env.LOVABLE_API_KEY;
     if (!LOVABLE_API_KEY) throw new Error("Missing LOVABLE_API_KEY");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "appointment_parse");
 
     const now = data.now ?? new Date().toISOString();
     const tzOffsetMin = new Date().getTimezoneOffset();

@@ -368,6 +368,8 @@ export const optimizeDay = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ summary: string; items: DailyPlanItem[] }> => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "planner_optimize_day");
     const prefs = await loadProfileById(
       context.supabase,
       context.userId,
@@ -431,6 +433,8 @@ export const planTask = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "planner_plan_task");
     const prefs = await ensureDefaultProfile(context.supabase, context.userId);
     const now = data.now ?? new Date().toISOString();
     const tzOffsetMin = new Date().getTimezoneOffset();
@@ -490,6 +494,8 @@ export const planWeek = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
+    const { assertAiUseAllowed } = await import("./billing.server");
+    await assertAiUseAllowed(context.userId, "planner_plan_week");
     const prefs = await loadProfileById(
       context.supabase,
       context.userId,

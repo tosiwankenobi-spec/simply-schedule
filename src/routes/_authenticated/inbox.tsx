@@ -160,6 +160,7 @@ function ScanSummary({ result }: { result: SmartInboxScanResult }) {
       {result.candidates.length} suggestion{result.candidates.length === 1 ? "" : "s"}
       {handled > 0 ? `; ${handled} already handled` : ""}
       {result.skipped > 0 ? `; ${result.skipped} not clear enough to suggest` : ""}.
+      {result.warning ? <span className="block pt-1 text-foreground">{result.warning}</span> : null}
     </p>
   );
 }
