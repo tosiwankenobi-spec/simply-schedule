@@ -239,6 +239,181 @@ export type Database = {
           },
         ]
       }
+      booking_links: {
+        Row: {
+          buffer_min: number
+          created_at: string
+          days_ahead: number
+          duration_min: number
+          enabled: boolean
+          expires_at: string | null
+          id: string
+          title: string
+          token_hash: string
+          tz_offset_min: number
+          user_id: string
+          work_end_min: number
+          work_start_min: number
+        }
+        ComputedFields: never
+        Insert: {
+          buffer_min?: number
+          created_at?: string
+          days_ahead?: number
+          duration_min?: number
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          title: string
+          token_hash: string
+          tz_offset_min?: number
+          user_id: string
+          work_end_min?: number
+          work_start_min?: number
+        }
+        Update: {
+          buffer_min?: number
+          created_at?: string
+          days_ahead?: number
+          duration_min?: number
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          title?: string
+          token_hash?: string
+          tz_offset_min?: number
+          user_id?: string
+          work_end_min?: number
+          work_start_min?: number
+        }
+        Relationships: []
+      }
+      bookings: {
+        Row: {
+          appointment_id: string | null
+          created_at: string
+          ends_at: string
+          guest_email: string
+          guest_name: string
+          id: string
+          link_id: string
+          starts_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string
+          ends_at: string
+          guest_email: string
+          guest_name: string
+          id?: string
+          link_id: string
+          starts_at: string
+          user_id: string
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string
+          ends_at?: string
+          guest_email?: string
+          guest_name?: string
+          id?: string
+          link_id?: string
+          starts_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "booking_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chronos_ai_usage: {
+        Row: {
+          action_count: number
+          kind: string
+          usage_day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_count?: number
+          kind: string
+          usage_day: string
+          user_id: string
+        }
+        Update: {
+          action_count?: number
+          kind?: string
+          usage_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chronos_cron_config: {
+        Row: {
+          created_at: string
+          id: number
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: number
+          secret: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          secret?: string
+        }
+        Relationships: []
+      }
+      chronos_subscriptions: {
+        Row: {
+          billing_interval: string | null
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          plan: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          billing_interval?: string | null
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       household_events: {
         Row: {
           appointment_id: string
@@ -564,6 +739,7 @@ export type Database = {
           push_enabled: boolean
           quiet_end: string
           quiet_start: string
+          timezone: string | null
           travel_buffer_min: number
           travel_mode: string
           travel_reminders_enabled: boolean
@@ -586,6 +762,7 @@ export type Database = {
           push_enabled?: boolean
           quiet_end?: string
           quiet_start?: string
+          timezone?: string | null
           travel_buffer_min?: number
           travel_mode?: string
           travel_reminders_enabled?: boolean
@@ -607,6 +784,7 @@ export type Database = {
           push_enabled?: boolean
           quiet_end?: string
           quiet_start?: string
+          timezone?: string | null
           travel_buffer_min?: number
           travel_mode?: string
           travel_reminders_enabled?: boolean
@@ -820,6 +998,62 @@ export type Database = {
           user_id?: string
           work_end?: string
           work_start?: string
+        }
+        Relationships: []
+      }
+      push_server_config: {
+        Row: {
+          created_at: string
+          id: number
+          private_jwk: NonNullable<Json>
+          public_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: number
+          private_jwk: NonNullable<Json>
+          public_key: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          private_jwk?: NonNullable<Json>
+          public_key?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1185,6 +1419,10 @@ export type Database = {
       apply_day_replan: {
         Args: { p_moves: Json; p_plan_date: string; p_preview_id: string }
         Returns: Json
+      }
+      chronos_record_ai_use: {
+        Args: { p_day: string; p_kind: string; p_user_id: string }
+        Returns: number
       }
       claim_sync_lock: {
         Args: { p_lock_key: string; p_ttl_seconds: number }
