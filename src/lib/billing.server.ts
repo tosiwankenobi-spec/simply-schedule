@@ -74,9 +74,15 @@ export function plusCheckoutParams(input: {
   const origin = input.origin ?? SITE_ORIGIN;
   const params: Record<string, string> = {
     mode: "subscription",
+    // Stripe Tax (Jeff, 2026-12-18): prices are tax-exclusive, so GST/HST
+    // and SK PST are calculated and added at checkout based on the
+    // billing address Checkout collects.
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": price.currency,
     "line_items[0][price_data][unit_amount]": String(price.amountCents),
+    "line_items[0][price_data][tax_behavior]": "exclusive",
     "line_items[0][price_data][recurring][interval]": input.interval,
     "line_items[0][price_data][product_data][name]": PLUS_PRODUCT_NAME,
     "line_items[0][price_data][product_data][description]":
@@ -89,8 +95,12 @@ export function plusCheckoutParams(input: {
     "subscription_data[metadata][user_id]": input.userId,
     "subscription_data[metadata][app]": "chronos-v",
   };
-  if (input.customerId) params["customer"] = input.customerId;
-  else if (input.email) params["customer_email"] = input.email;
+  if (input.customerId) {
+    params["customer"] = input.customerId;
+    // Let Checkout save the collected billing address onto the existing
+    // customer so automatic tax has a location to calculate from.
+    params["customer_update[address]"] = "auto";
+  } else if (input.email) params["customer_email"] = input.email;
   return params;
 }
 

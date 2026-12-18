@@ -36,8 +36,12 @@ describe("Plus pricing", () => {
     expect(params["subscription_data[metadata][user_id]"]).toBe("user-123");
     expect(params["success_url"]).toContain("/pricing?checkout=success");
     expect(params["cancel_url"]).toContain("/pricing?checkout=cancelled");
-    // No automatic tax and no pre-created Stripe price IDs.
-    expect(params["automatic_tax[enabled]"]).toBeUndefined();
+    // Stripe Tax on, tax-exclusive prices, billing address collected;
+    // still no pre-created Stripe price IDs.
+    expect(params["automatic_tax[enabled]"]).toBe("true");
+    expect(params["billing_address_collection"]).toBe("required");
+    expect(params["line_items[0][price_data][tax_behavior]"]).toBe("exclusive");
+    expect(params["customer_update[address]"]).toBeUndefined();
     expect(params["line_items[0][price]"]).toBeUndefined();
   });
 
@@ -50,6 +54,8 @@ describe("Plus pricing", () => {
     });
     expect(params["customer"]).toBe("cus_123");
     expect(params["customer_email"]).toBeUndefined();
+    // Existing customer: Checkout may save the billing address for tax.
+    expect(params["customer_update[address]"]).toBe("auto");
   });
 });
 
