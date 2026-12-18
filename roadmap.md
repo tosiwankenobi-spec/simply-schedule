@@ -6,9 +6,8 @@ rebuilding anything.
 
 ## Now
 
-- [ ] Replace the value of an existing stored secret. Waiting on the user to say
-      which one (Stripe secret key, Stripe webhook secret, or plan preview signing
-      secret); the secure form opens once they choose.
+- [x] Replace the value of the stored Stripe secret key. New value saved through the
+      secure form; awaiting confirmation that billing still works.
 
 ## 1. Per-user Microsoft Outlook sync — DONE
 
