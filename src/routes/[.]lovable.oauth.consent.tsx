@@ -96,7 +96,7 @@ function Consent() {
             <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-accent/20 blur-3xl" />
             <div className="relative flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper/10 ring-1 ring-paper/15">
-                <img src="/favicon.png" alt="" className="h-7 w-7" />
+                <img src="/favicon.svg" alt="" className="h-7 w-7" />
               </span>
               <div>
                 <p className="font-serif text-xl leading-none">Chronos-V</p>

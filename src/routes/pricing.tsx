@@ -17,7 +17,8 @@ import {
 } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/pricing")({
-  ssr: false,
+  // SSR: plan content must render for crawlers / no-JS; auth + checkout
+  // availability enhance on the client (window only touched in handlers).
   validateSearch: (s: Record<string, unknown>): { checkout?: string } => ({
     checkout: typeof s.checkout === "string" ? s.checkout : undefined,
   }),
@@ -37,7 +38,11 @@ export const Route = createFileRoute("/pricing")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://verolane.online/pricing" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:image", content: "https://verolane.online/og-image.svg" },
+      { property: "og:image:alt", content: "Chronos-V — your schedule, synthesized" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Pricing · Chronos-V" },
+      { name: "twitter:image", content: "https://verolane.online/og-image.svg" },
     ],
     links: [{ rel: "canonical", href: "https://verolane.online/pricing" }],
   }),
@@ -63,28 +68,37 @@ function PricingPage() {
   const [state, setState] = useState<BillingState | null>(null);
   const [busy, setBusy] = useState<BillingInterval | "portal" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setAvailabilityError(false);
     getBillingAvailability()
       .then((result) => active && setConfigured(result.checkoutConfigured))
-      .catch(() => active && setConfigured(false));
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!active) return;
-      setSignedIn(Boolean(data.user));
-      if (data.user) {
-        try {
-          const billing = await getMyBillingState();
-          if (active) setState(billing);
-        } catch {
-          // Plan display is best-effort; checkout errors surface on click.
+      .catch(() => {
+        // Distinct from "checkout not configured yet": offer a retry.
+        if (active) setAvailabilityError(true);
+      });
+    supabase.auth
+      .getUser()
+      .then(async ({ data }) => {
+        if (!active) return;
+        setSignedIn(Boolean(data.user));
+        if (data.user) {
+          try {
+            const billing = await getMyBillingState();
+            if (active) setState(billing);
+          } catch {
+            // Plan display is best-effort; checkout errors surface on click.
+          }
         }
-      }
-    });
+      })
+      .catch(() => active && setSignedIn(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAttempt]);
 
   async function startCheckout(interval: BillingInterval) {
     setError(null);
@@ -125,12 +139,12 @@ function PricingPage() {
   const isPlus = state?.plan === "plus";
 
   return (
-    <div className="verolane-wash relative min-h-screen bg-background">
+    <main id="main-content" tabIndex={-1} className="verolane-wash relative min-h-screen bg-background outline-none">
       <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
       <div className="relative mx-auto max-w-[900px] px-4 py-10 sm:px-6 lg:py-14">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+        <Link to="/" className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink">
-            <img src="/favicon.png" alt="" className="h-6 w-6" />
+            <img src="/favicon.svg" alt="" className="h-6 w-6" />
           </span>
           Chronos-V
         </Link>
@@ -197,7 +211,23 @@ function PricingPage() {
             </p>
             <FeatureList items={PLUS_FEATURE_LIST} />
 
-            {isPlus ? (
+            {availabilityError ? (
+              <div role="alert" className="mt-6 rounded-xl border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
+                <p>We couldn't check checkout availability just now.</p>
+                <button
+                  type="button"
+                  onClick={() => setLoadAttempt((n) => n + 1)}
+                  className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : configured === null && !isPlus ? (
+              <p role="status" className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+                Checking checkout availability…
+              </p>
+            ) : isPlus ? (
               <div className="mt-6">
                 <p role="status" className="text-sm font-medium text-foreground">
                   You're on Plus
@@ -300,6 +330,6 @@ function PricingPage() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

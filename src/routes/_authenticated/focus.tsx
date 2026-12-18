@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/focus")({
   head: () => ({
     meta: [
       { title: "Focus · Chronos-V" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:
@@ -151,6 +152,29 @@ function FocusPage() {
           description="Chronos-V picks the task that fits the gap before your next commitment. Work the timer, mark it done, and the next one steps up."
         />
 
+        {tasks.isPending || events.isPending ? (
+          <div role="status" aria-label="Loading your focus pick" className="mt-8 grid gap-6 xl:grid-cols-2">
+            <div className="h-72 animate-pulse rounded-3xl bg-secondary" />
+            <div className="h-72 animate-pulse rounded-3xl bg-secondary" />
+            <span className="sr-only">Loading…</span>
+          </div>
+        ) : tasks.isError || events.isError ? (
+          <div role="alert" className="mt-8 rounded-3xl border border-border bg-card p-6">
+            <h2 className="font-serif text-2xl text-foreground">Couldn't load your focus pick</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Check your connection and try again — nothing was changed.
+            </p>
+            <Button
+              className="mt-4"
+              onClick={() => {
+                void tasks.refetch();
+                void events.refetch();
+              }}
+            >
+              <RotateCcw className="mr-1.5 h-4 w-4" /> Try again
+            </Button>
+          </div>
+        ) : (
         <div className="mt-8 grid items-start gap-6 xl:grid-cols-2">
           <section className="rounded-3xl bg-ink p-6 text-paper shadow-[0_24px_55px_rgba(0,46,40,0.18)] sm:p-8">
             {current ? (
@@ -182,11 +206,14 @@ function FocusPage() {
                 </p>
 
                 <p
+                  role="timer"
                   className="mt-6 font-serif text-7xl tabular-nums"
-                  aria-live="off"
-                  aria-label={`Time left ${formatCountdown(secondsLeft ?? 0)}`}
+                  aria-label={`Time left ${formatCountdown(secondsLeft ?? (segment?.minutes ?? 25) * 60)}${running ? ", running" : ", paused"}`}
                 >
                   {formatCountdown(secondsLeft ?? (segment?.minutes ?? 25) * 60)}
+                </p>
+                <p aria-live="polite" className="sr-only">
+                  {running ? "Timer running" : "Timer paused"}
                 </p>
                 <p className="mt-1 text-sm text-paper/60">
                   {segment?.label}
@@ -279,6 +306,7 @@ function FocusPage() {
 
           <PreparationAssistant appointments={prepAppointments} preferences={prefs.data} />
         </div>
+        )}
       </div>
     </div>
   );

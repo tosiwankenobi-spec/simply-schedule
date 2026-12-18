@@ -33,6 +33,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in · Chronos-V" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Sign in or create your private Chronos-V planning account.",
@@ -309,14 +310,14 @@ function AuthPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-ink lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(430px,0.92fr)]">
+    <main id="main-content" tabIndex={-1} className="relative min-h-screen outline-none overflow-hidden bg-ink lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(430px,0.92fr)]">
       <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden px-14 py-12 text-paper lg:flex">
         <div className="pointer-events-none absolute -left-32 top-1/4 h-80 w-80 rounded-full bg-accent/15 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-leaf/15 blur-3xl" />
 
         <div className="relative flex items-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-paper/10 ring-1 ring-paper/15">
-            <img src="/favicon.png" alt="" className="h-7 w-7" />
+            <img src="/favicon.svg" alt="" className="h-7 w-7" />
           </span>
           <div>
             <p className="font-serif text-xl leading-none">Chronos-V</p>
@@ -368,7 +369,7 @@ function AuthPage() {
         <div className="relative mx-auto w-full max-w-md rounded-3xl border border-border/80 bg-card/95 p-6 shadow-[0_30px_80px_rgba(0,46,40,0.13)] sm:p-8">
           <div className="mb-6 flex items-center justify-center gap-2.5 lg:hidden">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink">
-              <img src="/favicon.png" alt="" className="h-6 w-6" />
+              <img src="/favicon.svg" alt="" className="h-6 w-6" />
             </span>
             <div>
               <p className="font-serif text-lg leading-none">Chronos-V</p>

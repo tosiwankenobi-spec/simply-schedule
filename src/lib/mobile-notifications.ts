@@ -148,8 +148,8 @@ export async function showActionableDeviceNotification(notification: ActionableN
     actions?: { action: string; title: string }[];
   } = {
     body: notification.body,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/icon.svg",
+    badge: "/icons/icon.svg",
     tag: notification.id,
     data: { notificationId: notification.id },
     actions: actionOptions,
@@ -163,7 +163,7 @@ export async function showActionableDeviceNotification(notification: ActionableN
   try {
     const shown = new Notification(notification.title, {
       body: notification.body,
-      icon: "/icons/icon-192.png",
+      icon: "/icons/icon.svg",
       tag: notification.id,
     });
     shown.onclick = () => openAction(notification.id, "open");
@@ -192,14 +192,14 @@ export async function showTestDeviceNotification() {
   if (registration) {
     await registration.showNotification(title, {
       body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon.svg",
+      badge: "/icons/icon.svg",
       tag: "chronos-test",
     });
     return true;
   }
   try {
-    new Notification(title, { body, icon: "/icons/icon-192.png", tag: "chronos-test" });
+    new Notification(title, { body, icon: "/icons/icon.svg", tag: "chronos-test" });
     return true;
   } catch {
     return false;

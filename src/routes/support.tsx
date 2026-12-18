@@ -46,12 +46,12 @@ function SupportEmail() {
 
 function SupportPage() {
   return (
-    <div className="verolane-wash relative min-h-screen bg-background">
+    <main id="main-content" tabIndex={-1} className="verolane-wash relative min-h-screen bg-background outline-none">
       <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
       <div className="relative mx-auto max-w-[760px] px-4 py-10 sm:px-6 lg:py-14">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink">
-            <img src="/favicon.png" alt="" className="h-6 w-6" />
+            <img src="/favicon.svg" alt="" className="h-6 w-6" />
           </span>
           Chronos-V
         </Link>
@@ -163,6 +163,6 @@ function SupportPage() {
           </p>
         </Section>
       </div>
-    </div>
+    </main>
   );
 }

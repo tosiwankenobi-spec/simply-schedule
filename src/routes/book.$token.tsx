@@ -63,7 +63,7 @@ function BookingPage() {
   }, [page.data]);
 
   return (
-    <div className="verolane-wash relative min-h-screen bg-background">
+    <main id="main-content" tabIndex={-1} className="verolane-wash relative min-h-screen bg-background outline-none">
       <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
       <div className="relative mx-auto max-w-[820px] px-4 py-10 sm:px-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">
@@ -201,6 +201,6 @@ function BookingPage() {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

@@ -118,7 +118,7 @@ export function InstallAppPrompt() {
         </button>
         <div className="flex items-start gap-3 pr-8">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-paper/10 ring-1 ring-paper/15">
-            <img src="/favicon.png" alt="" className="h-7 w-7" />
+            <img src="/favicon.svg" alt="" className="h-7 w-7" />
           </span>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-leaf">

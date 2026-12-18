@@ -25,8 +25,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof payload.body === "string" ? payload.body : "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon.svg",
+      badge: "/icons/icon.svg",
       tag: typeof payload.notificationId === "string" ? payload.notificationId : "chronos-push",
       data: {
         notificationId: payload.notificationId ?? null,

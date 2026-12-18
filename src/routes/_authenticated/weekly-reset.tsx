@@ -51,7 +51,7 @@ function WeeklyResetPage() {
   });
 
   return (
-    <main className="verolane-wash relative min-h-screen bg-background">
+    <div className="verolane-wash relative min-h-screen bg-background">
       <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
       <div className="relative mx-auto max-w-[1180px] px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <WorkspaceHeader
@@ -106,7 +106,7 @@ function WeeklyResetPage() {
           deterministic and no schedule details are sent to an AI service.
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

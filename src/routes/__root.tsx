@@ -31,6 +31,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
+  useEffect(() => {
+    document.title = "Page not found · Chronos-V";
+  }, []);
   return (
     <RecoveryLayout eyebrow="Page not found" icon={CalendarDays}>
       <p className="text-sm font-semibold uppercase tracking-[0.22em] text-ember">404</p>
@@ -50,7 +53,10 @@ function NotFoundComponent() {
         </Link>
         <button
           type="button"
-          onClick={() => window.history.back()}
+          onClick={() => {
+            if (window.history.length > 1) window.history.back();
+            else window.location.href = "/";
+          }}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-semibold text-ink transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2"
         >
           <ArrowLeft className="h-4 w-4" /> Go back
@@ -70,7 +76,7 @@ function RecoveryLayout({
   icon: typeof CalendarDays;
 }) {
   return (
-    <main className="verolane-wash relative isolate flex min-h-screen items-center overflow-hidden bg-paper px-4 py-10 sm:px-8">
+    <main id="main-content" tabIndex={-1} className="verolane-wash relative isolate flex min-h-screen items-center overflow-hidden bg-paper px-4 py-10 sm:px-8">
       <div className="paper-grain absolute inset-0 -z-10 opacity-35" />
       <div className="absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-leaf/10 blur-3xl" />
       <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-border/80 bg-card/95 shadow-[0_30px_90px_rgba(0,46,40,0.12)] lg:grid-cols-[0.8fr_1.2fr]">
@@ -80,7 +86,7 @@ function RecoveryLayout({
           <div>
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-paper/10 ring-1 ring-paper/15">
-                <img src="/favicon.png" alt="" className="h-7 w-7" />
+                <img src="/favicon.svg" alt="" className="h-7 w-7" />
               </span>
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-paper/55">
@@ -211,7 +217,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Plan appointments by typing, pasting, or speaking. AI fills in the rest.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:site_name", content: "Chronos-V" },
+      { property: "og:url", content: "https://verolane.online/" },
+      { property: "og:image", content: "https://verolane.online/og-image.svg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Chronos-V — your schedule, synthesized" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Chronos-V — your AI schedule planner" },
+      {
+        name: "twitter:description",
+        content: "Plan appointments by typing, pasting, or speaking. AI fills in the rest.",
+      },
+      { name: "twitter:image", content: "https://verolane.online/og-image.svg" },
+      { name: "twitter:image:alt", content: "Chronos-V — your schedule, synthesized" },
       { name: "theme-color", content: "#002E28" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -221,8 +240,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "apple-touch-icon", href: "/icons/icon.svg" },
     ],
   }),
   shellComponent: RootShell,
@@ -260,6 +279,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[110] focus:rounded-xl focus:bg-ink focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-paper"
+      >
+        Skip to main content
+      </a>
       <Outlet />
       <NetworkStatusNotice />
       <Toaster />

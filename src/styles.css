@@ -46,7 +46,7 @@
   /* Verolane brand palette: deep forest green, circuit teal, mint, warm off-white */
   --paper: #F8F7F4; /* hex fallback for older WebViews */
   --ink: #002E28; /* hex fallback for older WebViews */
-  --ember: #169B86; /* hex fallback for older WebViews */
+  --ember: #0E7A68; /* 4.9:1 on paper (was #169B86, 3.2:1) */ /* hex fallback for older WebViews */
   --leaf: #58B575; /* hex fallback for older WebViews */
   --gold: #CDA037; /* hex fallback for older WebViews */
 
@@ -109,7 +109,7 @@
   :root {
     --paper: oklch(0.972 0.005 95);
     --ink: oklch(0.26 0.045 175);
-    --ember: oklch(0.62 0.11 178);
+    --ember: oklch(0.53 0.09 178);
     --leaf: oklch(0.7 0.13 152);
     --gold: oklch(0.73 0.13 85);
     --card: oklch(0.99 0.003 95);
@@ -155,15 +155,15 @@
  * translucent classes are added.
  */
 @supports not (color: color-mix(in oklab, red 50%, transparent)) {
-  .bg-accent\/10 { background-color: rgba(22, 155, 134, 0.1); }
+  .bg-accent\/10 { background-color: rgba(14, 122, 104, 0.1); }
   .dark .bg-accent\/10 { background-color: rgba(68, 183, 130, 0.1); }
-  .bg-accent\/15 { background-color: rgba(22, 155, 134, 0.15); }
+  .bg-accent\/15 { background-color: rgba(14, 122, 104, 0.15); }
   .dark .bg-accent\/15 { background-color: rgba(68, 183, 130, 0.15); }
-  .bg-accent\/20 { background-color: rgba(22, 155, 134, 0.2); }
+  .bg-accent\/20 { background-color: rgba(14, 122, 104, 0.2); }
   .dark .bg-accent\/20 { background-color: rgba(68, 183, 130, 0.2); }
-  .bg-accent\/5 { background-color: rgba(22, 155, 134, 0.05); }
+  .bg-accent\/5 { background-color: rgba(14, 122, 104, 0.05); }
   .dark .bg-accent\/5 { background-color: rgba(68, 183, 130, 0.05); }
-  .bg-accent\/70 { background-color: rgba(22, 155, 134, 0.7); }
+  .bg-accent\/70 { background-color: rgba(14, 122, 104, 0.7); }
   .dark .bg-accent\/70 { background-color: rgba(68, 183, 130, 0.7); }
   .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.1); }
   .bg-amber-500\/5 { background-color: rgba(245, 158, 11, 0.05); }
@@ -191,7 +191,7 @@
   .bg-destructive\/10 { background-color: rgba(204, 51, 54, 0.1); }
   .bg-destructive\/5 { background-color: rgba(204, 51, 54, 0.05); }
   .bg-destructive\/70 { background-color: rgba(204, 51, 54, 0.7); }
-  .bg-ember\/10 { background-color: rgba(22, 155, 134, 0.1); }
+  .bg-ember\/10 { background-color: rgba(14, 122, 104, 0.1); }
   .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.1); }
   .bg-emerald-500\/5 { background-color: rgba(16, 185, 129, 0.05); }
   .bg-gold\/10 { background-color: rgba(205, 160, 55, 0.1); }
@@ -232,11 +232,11 @@
   .dark .bg-secondary\/70 { background-color: rgba(20, 50, 41, 0.7); }
   .bg-secondary\/80 { background-color: rgba(223, 235, 229, 0.8); }
   .dark .bg-secondary\/80 { background-color: rgba(20, 50, 41, 0.8); }
-  .border-accent\/30 { border-color: rgba(22, 155, 134, 0.3); }
+  .border-accent\/30 { border-color: rgba(14, 122, 104, 0.3); }
   .dark .border-accent\/30 { border-color: rgba(68, 183, 130, 0.3); }
-  .border-accent\/40 { border-color: rgba(22, 155, 134, 0.4); }
+  .border-accent\/40 { border-color: rgba(14, 122, 104, 0.4); }
   .dark .border-accent\/40 { border-color: rgba(68, 183, 130, 0.4); }
-  .border-accent\/50 { border-color: rgba(22, 155, 134, 0.5); }
+  .border-accent\/50 { border-color: rgba(14, 122, 104, 0.5); }
   .dark .border-accent\/50 { border-color: rgba(68, 183, 130, 0.5); }
   .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.3); }
   .border-amber-500\/40 { border-color: rgba(245, 158, 11, 0.4); }
@@ -252,8 +252,8 @@
   .border-destructive\/30 { border-color: rgba(204, 51, 54, 0.3); }
   .border-destructive\/40 { border-color: rgba(204, 51, 54, 0.4); }
   .border-destructive\/50 { border-color: rgba(204, 51, 54, 0.5); }
-  .border-ember\/20 { border-color: rgba(22, 155, 134, 0.2); }
-  .border-ember\/40 { border-color: rgba(22, 155, 134, 0.4); }
+  .border-ember\/20 { border-color: rgba(14, 122, 104, 0.2); }
+  .border-ember\/40 { border-color: rgba(14, 122, 104, 0.4); }
   .border-gold\/35 { border-color: rgba(205, 160, 55, 0.35); }
   .border-gold\/50 { border-color: rgba(205, 160, 55, 0.5); }
   .border-l-ink\/45 { border-left-color: rgba(0, 46, 40, 0.45); }
@@ -265,17 +265,17 @@
   .border-primary\/50 { border-color: rgba(0, 46, 40, 0.5); }
   .dark .border-primary\/50 { border-color: rgba(238, 243, 239, 0.5); }
   .border-sky-500\/30 { border-color: rgba(14, 165, 233, 0.3); }
-  .data-\[state\=open\]\:bg-accent\/50[state="open"]] { background-color: rgba(22, 155, 134, 0.5); }
+  .data-\[state\=open\]\:bg-accent\/50[state="open"]] { background-color: rgba(14, 122, 104, 0.5); }
   .dark .data-\[state\=open\]\:bg-accent\/50[state="open"]] { background-color: rgba(68, 183, 130, 0.5); }
   .divide-border\/40 > :not(:last-child) { border-color: rgba(206, 219, 213, 0.4); }
   .dark .divide-border\/40 > :not(:last-child) { border-color: rgba(30, 60, 51, 0.4); }
-  .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: rgba(14, 122, 104, 0.5); }
   .dark .focus-visible\:ring-ring\/50:focus-visible { --tw-ring-color: rgba(68, 183, 130, 0.5); }
-  .has-focus\:ring-ring\/50:has(:focus) { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .has-focus\:ring-ring\/50:has(:focus) { --tw-ring-color: rgba(14, 122, 104, 0.5); }
   .dark .has-focus\:ring-ring\/50:has(:focus) { --tw-ring-color: rgba(68, 183, 130, 0.5); }
-  .hover\:bg-accent\/90:hover { background-color: rgba(22, 155, 134, 0.9); }
+  .hover\:bg-accent\/90:hover { background-color: rgba(14, 122, 104, 0.9); }
   .dark .hover\:bg-accent\/90:hover { background-color: rgba(68, 183, 130, 0.9); }
-  .hover\:bg-accent\/\[0\.02\]:hover { background-color: rgba(22, 155, 134, 0.02); }
+  .hover\:bg-accent\/\[0\.02\]:hover { background-color: rgba(14, 122, 104, 0.02); }
   .dark .hover\:bg-accent\/\[0\.02\]:hover { background-color: rgba(68, 183, 130, 0.02); }
   .hover\:bg-destructive\/80:hover { background-color: rgba(204, 51, 54, 0.8); }
   .hover\:bg-destructive\/90:hover { background-color: rgba(204, 51, 54, 0.9); }
@@ -294,13 +294,13 @@
   .dark .hover\:bg-secondary\/40:hover { background-color: rgba(20, 50, 41, 0.4); }
   .hover\:bg-secondary\/80:hover { background-color: rgba(223, 235, 229, 0.8); }
   .dark .hover\:bg-secondary\/80:hover { background-color: rgba(20, 50, 41, 0.8); }
-  .hover\:border-accent\/50:hover { border-color: rgba(22, 155, 134, 0.5); }
+  .hover\:border-accent\/50:hover { border-color: rgba(14, 122, 104, 0.5); }
   .dark .hover\:border-accent\/50:hover { border-color: rgba(68, 183, 130, 0.5); }
-  .hover\:border-accent\/60:hover { border-color: rgba(22, 155, 134, 0.6); }
+  .hover\:border-accent\/60:hover { border-color: rgba(14, 122, 104, 0.6); }
   .dark .hover\:border-accent\/60:hover { border-color: rgba(68, 183, 130, 0.6); }
   .hover\:border-foreground\/40:hover { border-color: rgba(0, 46, 40, 0.4); }
   .dark .hover\:border-foreground\/40:hover { border-color: rgba(238, 243, 239, 0.4); }
-  .ring-accent\/40 { --tw-ring-color: rgba(22, 155, 134, 0.4); }
+  .ring-accent\/40 { --tw-ring-color: rgba(14, 122, 104, 0.4); }
   .dark .ring-accent\/40 { --tw-ring-color: rgba(68, 183, 130, 0.4); }
   .ring-paper\/15 { --tw-ring-color: rgba(248, 247, 244, 0.15); }
   .shadow-ink\/10 { --tw-shadow-color: rgba(0, 46, 40, 0.1); }
@@ -331,7 +331,7 @@
   .\[\&\_\.recharts-cartesian-grid_line\[stroke\=\'\#ccc\'\]\]\:stroke-border\/50 .recharts-cartesian-grid line[stroke='#ccc'] { stroke: rgba(206, 219, 213, 0.5); }
   .dark .\[\&\_\.recharts-cartesian-grid_line\[stroke\=\'\#ccc\'\]\]\:stroke-border\/50 .recharts-cartesian-grid line[stroke='#ccc'] { stroke: rgba(30, 60, 51, 0.5); }
   .\[\&\>p\]\:text-paper\/65 > p { color: rgba(248, 247, 244, 0.65); }
-  .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused=true] *) { --tw-ring-color: rgba(22, 155, 134, 0.5); }
+  .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused=true] *) { --tw-ring-color: rgba(14, 122, 104, 0.5); }
   .dark .group-data-\[focused\=true\]\/day\:ring-ring\/50:is(:where(.group\/day)[data-focused=true] *) { --tw-ring-color: rgba(68, 183, 130, 0.5); }
 }
 
@@ -380,4 +380,18 @@
   background-image:
     radial-gradient(circle at 82% 4%, oklch(0.88 0.07 155 / 0.32), transparent 28rem),
     radial-gradient(circle at 12% 80%, oklch(0.94 0.035 90 / 0.42), transparent 24rem);
+}
+
+/* Mobile browser chrome: dvh tracks the visible viewport (100vh overflows
+   behind the URL bar). Unlayered so it wins over the Tailwind utility. */
+.min-h-screen { min-height: 100vh; min-height: 100dvh; }
+.h-screen { height: 100vh; height: 100dvh; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

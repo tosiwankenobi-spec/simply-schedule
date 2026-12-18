@@ -95,9 +95,9 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
   return (
     <div className="min-h-screen bg-background lg:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-ink px-4 py-5 text-paper lg:flex">
-        <Link to="/today" className="flex items-center gap-3 rounded-xl px-2 py-1.5">
+        <Link to="/today" className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper/10 ring-1 ring-paper/15">
-            <img src="/favicon.png" alt="" className="h-7 w-7" />
+            <img src="/favicon.svg" alt="" className="h-7 w-7" />
           </span>
           <span>
             <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-paper/55">
@@ -134,7 +134,7 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-paper/60 transition-colors hover:bg-paper/10 hover:text-paper"
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-paper/60 transition-colors hover:bg-paper/10 hover:text-paper"
           >
             <LogOut className="h-4 w-4" /> Sign out
           </button>
@@ -144,7 +144,7 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-24 lg:pb-0">{children}</div>
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none lg:pb-0">{children}</main>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-40 grid h-[4.75rem] grid-cols-5 border-t border-border/80 bg-paper px-2 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(0,46,40,0.06)] lg:hidden"
@@ -254,7 +254,7 @@ function DesktopNavigationLink({ item }: { item: NavigationItem }) {
   return (
     <Link
       to={item.to}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-paper/62 transition-colors hover:bg-paper/10 hover:text-paper"
+      className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-paper/62 transition-colors hover:bg-paper/10 hover:text-paper"
       activeProps={{ className: "bg-paper/12 text-paper" }}
     >
       <Icon className="h-4 w-4" />

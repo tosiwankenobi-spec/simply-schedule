@@ -91,7 +91,9 @@ function WelcomePage() {
   });
   const completed = progress.data?.completed ?? 0;
   const firstIncomplete = SETUP_STEPS.findIndex((step) => !progress.data?.[step.progressKey]);
-  const nextAction = progress.data ? nextWelcomeAction(progress.data, { calendarSkipped }) : null;
+  const nextAction = progress.data
+    ? nextWelcomeAction(progress.data, { calendarSkipped })
+    : null;
 
   const addFirstTask = useMutation({
     mutationFn: () =>
@@ -111,7 +113,7 @@ function WelcomePage() {
   });
 
   return (
-    <main className="verolane-wash relative min-h-screen overflow-hidden bg-background">
+    <div className="verolane-wash relative min-h-screen overflow-hidden bg-background">
       <div className="pointer-events-none absolute inset-0 paper-grain opacity-20" />
       <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-leaf/10 blur-3xl" />
 
@@ -119,7 +121,7 @@ function WelcomePage() {
         <header className="flex items-center justify-between gap-4 border-b border-border/70 pb-5">
           <div className="flex items-center gap-3 lg:hidden">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink shadow-lg shadow-ink/10">
-              <img src="/favicon.png" alt="" className="h-7 w-7" />
+              <img src="/favicon.svg" alt="" className="h-7 w-7" />
             </span>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
@@ -318,11 +320,7 @@ function WelcomePage() {
                       }
                     }}
                   />
-                  <div
-                    className="mt-3 flex flex-wrap gap-2"
-                    role="group"
-                    aria-label="Estimated time"
-                  >
+                  <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Estimated time">
                     {[15, 30, 60, 90].map((minutes) => (
                       <button
                         key={minutes}
@@ -376,6 +374,6 @@ function WelcomePage() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }
