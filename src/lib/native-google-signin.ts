@@ -33,9 +33,15 @@ const ChronosGoogleSignIn = registerPlugin<ChronosGoogleSignInPlugin>(
   "ChronosGoogleSignIn",
 );
 
+// Public Google Cloud Web OAuth client ID (not a secret), created
+// 2026-12-17. VITE_GOOGLE_WEB_CLIENT_ID overrides it when set in the
+// build environment (e.g. Lovable).
+const DEFAULT_GOOGLE_WEB_CLIENT_ID =
+  "228847927993-ohdbbm5b8o08l0b9r79k52ceceki3kmg.apps.googleusercontent.com";
+
 export function googleWebClientId(): string | null {
   const value = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined;
-  return value && value.trim() ? value.trim() : null;
+  return value && value.trim() ? value.trim() : DEFAULT_GOOGLE_WEB_CLIENT_ID;
 }
 
 export function nativeGoogleSignInAvailable(): boolean {
