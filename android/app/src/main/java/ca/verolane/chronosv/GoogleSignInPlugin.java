@@ -32,11 +32,8 @@ import java.util.concurrent.Executors;
  * the SHA-256 hex of the nonce (per Google/Supabase guidance); Supabase
  * verifies the raw nonce against the token's nonce claim.
  *
- * NOT yet registered in MainActivity and the Gradle dependencies are
- * not in this repo (android/ here is a partial shell). To ship it, see
- * docs/native-google-signin.md: add the Credential Manager + googleid
- * dependencies, register this plugin in MainActivity, create the Google
- * Cloud OAuth clients, and enable the Supabase Google provider.
+ * Registered in MainActivity for 1.2/versionCode 3; Credential Manager
+ * + googleid dependencies are in android/app/build.gradle.
  */
 @CapacitorPlugin(name = "ChronosGoogleSignIn")
 public class GoogleSignInPlugin extends Plugin {
