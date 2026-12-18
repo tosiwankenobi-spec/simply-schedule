@@ -4,6 +4,12 @@ Work one milestone at a time. Wait for the user to say "next" before starting ea
 milestone after Feature 1. Audit and preserve existing implementations before
 rebuilding anything.
 
+## Now
+
+- [ ] Replace the value of an existing stored secret. Waiting on the user to say
+      which one (Stripe secret key, Stripe webhook secret, or plan preview signing
+      secret); the secure form opens once they choose.
+
 ## 1. Per-user Microsoft Outlook sync — DONE
 
 ### Current validation request
