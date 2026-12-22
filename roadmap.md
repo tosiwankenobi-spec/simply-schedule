@@ -7,7 +7,7 @@ rebuilding anything.
 ## Now
 
 - [x] Replace the value of the stored Stripe secret key. New value saved through the
-      secure form; awaiting confirmation that billing still works.
+      secure form; preview checkout opened successfully. No payment was submitted.
 
 ## 1. Per-user Microsoft Outlook sync — DONE
 
