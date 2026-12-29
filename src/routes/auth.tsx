@@ -309,6 +309,32 @@ function AuthPage() {
     }
   }
 
+  async function handleMicrosoft() {
+    setLoading(true);
+    setAuthError(null);
+    try {
+      // Same return page and saved destination as Google: the return helper
+      // validates the destination, so both providers reject unsafe redirects.
+      if (next) sessionStorage.setItem("chronos-google-next", next);
+      else sessionStorage.removeItem("chronos-google-next");
+      const result = await lovable.auth.signInWithOAuth("microsoft", {
+        redirect_uri: googleReturnUrl(window.location.origin, false),
+      });
+      if (result.error) {
+        setAuthError("Microsoft sign-in failed. Please try again.");
+        toast.error("Microsoft sign-in failed");
+        return;
+      }
+      if (result.redirected) return;
+      goNext();
+    } catch {
+      setAuthError("Microsoft sign-in failed. Please try again, or sign in with email below.");
+      toast.error("Microsoft sign-in failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <main id="main-content" tabIndex={-1} className="relative min-h-screen outline-none overflow-hidden bg-ink lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(430px,0.92fr)]">
       <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden px-14 py-12 text-paper lg:flex">
@@ -620,6 +646,25 @@ function AuthPage() {
                 </span>
                 {loading ? "Connecting…" : "Continue with Google"}
               </Button>
+              {/* The broker signs in the phone's browser, not the app, so the
+                  Android app offers Microsoft sign-in on the website only. */}
+              {!isNativeApp ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleMicrosoft}
+                  disabled={loading}
+                  className="mt-3 h-11 w-full bg-background"
+                >
+                  <svg viewBox="0 0 21 21" aria-hidden="true" className="mr-2 h-5 w-5">
+                    <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+                    <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+                    <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+                    <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+                  </svg>
+                  {loading ? "Connecting…" : "Continue with Microsoft"}
+                </Button>
+              ) : null}
               {isNativeApp && !nativeGoogleAvailable ? (
                 <p role="status" className="mt-3 text-center text-sm text-muted-foreground">
                   Google sign-in is not available in the Android app yet. Use email sign-in

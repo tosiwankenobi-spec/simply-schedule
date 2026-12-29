@@ -8,10 +8,10 @@ import { GOOGLE_NATIVE_OPEN_URL, googleReturnDestination } from "@/lib/google-au
 export const Route = createFileRoute("/auth/google-return")({
   component: GoogleReturn,
   head: () => ({ meta: [
-    { title: "Return from Google sign-in · Chronos-V" },
-    { name: "description", content: "Check your Chronos-V session and return safely from Google sign-in." },
-    { property: "og:title", content: "Return from Google sign-in · Chronos-V" },
-    { property: "og:description", content: "Return safely to Chronos-V after Google sign-in." },
+    { title: "Finishing sign-in · Chronos-V" },
+    { name: "description", content: "Check your Chronos-V session and return safely after signing in." },
+    { property: "og:title", content: "Finishing sign-in · Chronos-V" },
+    { property: "og:description", content: "Return safely to Chronos-V after signing in." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
 });
