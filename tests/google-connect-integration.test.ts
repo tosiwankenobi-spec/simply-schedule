@@ -30,8 +30,9 @@ vi.mock("@tanstack/react-start/server", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    from: () => {
+    from: (tableName: string) => {
       const filters: Record<string, string> = {};
+      let op: "select" | "delete" | "update" = "select";
       const key = () => `${filters["user_id"]}:${filters["connector_id"]}`;
       const chain: any = {
         upsert: async (row: any) => {
@@ -39,16 +40,36 @@ vi.mock("@/integrations/supabase/client.server", () => ({
           return { error: null };
         },
         select: () => chain,
-        delete: () => chain,
-        update: () => chain,
+        delete: () => {
+          op = "delete";
+          return chain;
+        },
+        update: () => {
+          op = "update";
+          return chain;
+        },
+        in: () => chain,
         eq: (column: string, value: string) => {
           filters[column] = value;
           return chain;
         },
         maybeSingle: async () => ({ data: state.rows.get(key()) ?? null, error: null }),
         then: (resolve: any) => {
-          state.rows.delete(key());
-          return resolve({ error: null });
+          if (op === "delete") {
+            state.rows.delete(key());
+            return resolve({ error: null });
+          }
+          if (op === "update") return resolve({ error: null });
+          // The "which calendars are connected" reads of the Plus limit.
+          if (tableName === "appointments") {
+            return resolve({ count: state.connected.includes("device_calendar") ? 1 : 0, error: null });
+          }
+          return resolve({
+            data: state.connected
+              .filter((c) => c !== "device_calendar")
+              .map((connector_id) => ({ connector_id })),
+            error: null,
+          });
         },
       };
       return chain;
@@ -66,7 +87,6 @@ import {
   startGoogleCalendarConnect,
 } from "../src/lib/google-calendar.functions";
 import { resolveGoogleCalendarAccess } from "../src/lib/google-access.server";
-import * as plusGate from "../src/lib/plus-gate.server";
 
 const start = startGoogleCalendarConnect as unknown as (input: any) => Promise<any>;
 const complete = completeGoogleCalendarConnect as unknown as (input: any) => Promise<any>;
@@ -92,9 +112,6 @@ describe("each person's own Google Calendar connection (synthetic gateway)", () 
     state.plan = "plus";
     state.connected = [];
     state.nextHandle = "handle-a";
-    vi.spyOn(plusGate, "connectedCalendarProviders").mockImplementation(
-      async () => state.connected as never,
-    );
     vi.stubEnv("LOVABLE_API_KEY", "synthetic-workspace");
     vi.stubEnv("GOOGLE_CALENDAR_API_KEY", "shared-owner-key");
     vi.stubEnv("GOOGLE_CALENDAR_APP_USER_CONNECTOR_CLIENT_API_KEY", "synthetic-client");

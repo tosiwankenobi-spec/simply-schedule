@@ -20,11 +20,15 @@ rebuilding anything.
       a real Outlook reconnect. Reminder emails start only after publishing.
 - [x] Shared Google link limited to the owner accounts; the 407 copies in 17 other
       accounts were deleted with Jeff's approval.
-- [ ] Open: the /pricing page still lists Plus benefits that the app does not
-      enforce (only the daily AI limit differs). Waiting on Jeff: rewrite the list,
-      or build the limits.
-- [ ] Open: other people cannot connect their own Google Calendar yet (needs a
-      per-person Google connection). Waiting on Jeff's go-ahead.
+- [x] Batch 3: Plus benefits enforced on the server with upgrade prompts and the
+      pricing claims trimmed to match; per-person Google Calendar connection built
+      and gated; booking link /book/jeff with guest confirmation email; SEO files;
+      Outlook sync request fixed (real sync on the owner account succeeded).
+- [ ] Waiting on Jeff: link a Google sign-in client (Google Cloud Console steps) so
+      other people can connect their own Google Calendar. Until then it shows as
+      "not available yet" for them.
+- [ ] Not built: connecting Google Calendar from inside the Android app (works from
+      the website); a Free account that already has two calendars keeps syncing both.
 
 ## 1. Per-user Microsoft Outlook sync — DONE
 
