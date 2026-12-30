@@ -78,7 +78,7 @@ export const PLUS_FEATURE_LABEL: Record<PlusFeature, string> = {
   replan_learning: "Replanning that learns from your decisions",
   forecasting: "Deadline and capacity forecasting",
   household: "Household sharing",
-  booking_links: "Booking links",
+  booking_links: "Creating booking links",
   extended_conflict_window: "Checking conflicts 14 days ahead",
 };
 
