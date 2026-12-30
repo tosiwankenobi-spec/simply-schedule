@@ -239,6 +239,8 @@ export async function scanSmartInbox(
   userId: string,
   tzOffsetMin: number,
 ): Promise<SmartInboxScanResult> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   await assertGmailEnabled(supabase, userId);
   const { lovableKey, gmailKey } = keys();
   const list = await gatewayFetch<{ messages?: Array<{ id?: string }> }>(
@@ -403,6 +405,8 @@ export async function acceptSmartInboxCandidate(
   userId: string,
   candidate: SmartInboxCandidate,
 ): Promise<SmartInboxAcceptResult> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   await assertGmailEnabled(supabase, userId);
 
   if (candidate.destination === "tasks") {

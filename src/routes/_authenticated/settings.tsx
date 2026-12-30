@@ -209,7 +209,7 @@ function SettingsPage() {
           <SyncCentre />
         </section>
 
-        <section className="mt-6" aria-label="Private booking links">
+        <section id="booking-links" className="mt-6 scroll-mt-6" aria-label="Private booking links">
           <BookingLinksCard />
         </section>
 

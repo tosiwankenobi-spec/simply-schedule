@@ -42,6 +42,8 @@ import { CapacityForecast } from "@/components/CapacityForecast";
 import { WeekGrid } from "@/components/WeekGrid";
 import { useScheduleEvents } from "@/lib/schedule-hub";
 import { SyncAlert } from "@/components/SyncAlert";
+import { OnboardingChecklist } from "@/components/OnboardingChecklist";
+import { useSync } from "@/components/SyncProvider";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TaskNudge } from "@/components/TaskNudge";
 import { ExportIcsButton } from "@/components/ExportIcsButton";
@@ -195,6 +197,7 @@ function AppPage() {
         </div>
 
         <SyncAlert />
+        <OnboardingChecklist />
 
         <div className="mt-4">
           <TaskNudge />
@@ -272,41 +275,25 @@ function AppPage() {
   );
 }
 
-const AUTO_SYNC_MS = 5 * 60 * 1000;
-
 function SyncControl() {
-  const qc = useQueryClient();
+  const sync = useSync();
   const [busy, setBusy] = useState(false);
-  const [lastError, setLastError] = useState<string | null>(null);
-  const running = useRef(false);
+  const status = sync.google;
+  const lastError = status?.lastError ?? null;
 
-  const { data: status } = useQuery({
-    queryKey: ["sync-status"],
-    queryFn: () => getSyncStatus(),
-    refetchInterval: AUTO_SYNC_MS,
-  });
-
-  const autoEnabled = status?.settings?.auto_sync_enabled ?? true;
-  const autoRef = useRef(autoEnabled);
-  autoRef.current = autoEnabled;
-
+  // Background sync, retry and backoff live in SyncProvider (one loop for
+  // the whole app). This button only starts a sync by hand.
   const run = useCallback(
-    async (manual: boolean) => {
-      if (running.current) return;
-      if (!manual && !autoRef.current) return;
-      running.current = true;
-      if (manual) setBusy(true);
-      const t = manual ? toast.loading("Syncing with Google Calendar…") : null;
+    async (_manual: boolean) => {
+      setBusy(true);
+      const t = toast.loading("Syncing with Google Calendar…");
       try {
-        const res = await syncGoogleCalendar();
-        qc.invalidateQueries({ queryKey: ["appointments"] });
-        qc.invalidateQueries({ queryKey: ["sync-status"] });
-        if (t) toast.dismiss(t);
+        const res = await sync.runGoogle();
+        toast.dismiss(t);
         const firstError = res.errors[0] ?? null;
-        setLastError(firstError);
         if (firstError) {
           toast.warning("Sync finished with issues", { description: firstError });
-        } else if (manual) {
+        } else {
           const pulledIn = res.updatedLocal + res.removedLocal;
           const pushedOut = res.pushedNew + res.pushedUpdates + res.pushedDeletes;
           toast.success("Calendar in sync", {
@@ -319,30 +306,26 @@ function SyncControl() {
           });
         }
       } catch (err) {
-        if (t) toast.dismiss(t);
-        const msg = err instanceof Error ? err.message : "Calendar sync failed";
-        setLastError(msg);
-        toast.error(msg, {
-          description: "It will retry automatically on the next sync.",
+        toast.dismiss(t);
+        toast.error(err instanceof Error ? err.message : "Calendar sync failed", {
+          description: "It will retry automatically.",
         });
       } finally {
-        running.current = false;
         setBusy(false);
       }
     },
-    [qc],
+    [sync],
   );
 
-  useEffect(() => {
-    void run(false);
-    const id = setInterval(() => void run(false), AUTO_SYNC_MS);
-    const onFocus = () => void run(false);
-    window.addEventListener("focus", onFocus);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [run]);
+  if (status && !status.connected && !status.needsReauth) {
+    return (
+      <Button asChild variant="outline">
+        <Link to="/setup/sync">
+          <Settings className="mr-1.5 h-4 w-4" /> Connect a calendar
+        </Link>
+      </Button>
+    );
+  }
 
   const last = status?.lastSyncedAt ? new Date(status.lastSyncedAt) : null;
 

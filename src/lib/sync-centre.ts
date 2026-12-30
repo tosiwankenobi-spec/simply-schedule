@@ -32,7 +32,7 @@ export type SyncCentreAction = {
   kind: "google-reconnect" | "google-sync" | "outlook-sync" | "link";
   label: string;
   /** Route for link actions. */
-  to?: "/setup/sync" | "/setup/outlook" | "/setup/device-calendar" | "/setup/gmail" | "/inbox";
+  to?: "/calendar-import" | "/setup/sync" | "/setup/outlook" | "/setup/device-calendar" | "/setup/gmail" | "/inbox";
 };
 
 export type SyncCentreRow = {
@@ -52,6 +52,8 @@ export type SyncCentreRow = {
 };
 
 export type GoogleSyncInput = {
+  /** False when the shared Google connection is not offered to this account. */
+  available?: boolean;
   connected: boolean;
   needsReauth: boolean;
   lastSyncedAt: string | null;
@@ -107,6 +109,20 @@ function googleRow(input: GoogleSyncInput): SyncCentreRow {
     pendingLabel: pendingDeletionsLabel(input.pendingDeletions),
   };
 
+  if (input.available === false) {
+    return {
+      ...base,
+      lastSuccessAt: null,
+      error: null,
+      pending: null,
+      pendingLabel: "Nothing queued",
+      state: "unavailable",
+      stateLabel: "Not available yet",
+      detail:
+        "Google Calendar can't be connected to your account yet. Outlook, phone calendars and calendar files work today.",
+      action: { kind: "link", label: "Import a calendar file", to: "/calendar-import" },
+    };
+  }
   if (input.needsReauth) {
     return {
       ...base,

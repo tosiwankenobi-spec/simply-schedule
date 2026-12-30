@@ -102,6 +102,7 @@ export function SyncCentre() {
   const o = outlook.data;
   const rows = deriveSyncCentreRows({
     google: {
+      available: g?.available ?? true,
       connected: g?.connected ?? false,
       needsReauth: g?.needsReauth ?? false,
       lastSyncedAt: g?.lastSyncedAt ?? null,

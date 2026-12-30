@@ -292,6 +292,8 @@ export async function listCalendars(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<CalendarOption[]> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   const k = keys();
   const settings = await getSettings(supabase, userId);
   const { json } = await calFetch("/users/me/calendarList?maxResults=250", k);
@@ -847,6 +849,8 @@ export async function moveGoogleEventTime(
 ): Promise<ProviderMoveResult> {
   let k: Keys;
   try {
+    const { assertSharedGoogle } = await import("./shared-google.server");
+    await assertSharedGoogle(userId);
     k = keys();
   } catch {
     return {
@@ -912,6 +916,8 @@ export async function runCalendarSync(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<SyncResult> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   const settings = await getSettings(supabase, userId);
   const calendars = settings.selected_calendar_ids;
 
@@ -972,6 +978,11 @@ export async function runCalendarSync(
 
 export type SyncStatus = {
   connected: boolean;
+  /**
+   * False when the shared Google connection is not offered to this account.
+   * Then Google is simply "not connected" — never "reconnect needed".
+   */
+  available: boolean;
   gmailConnected: boolean;
   lastSyncedAt: string | null;
   /** True when Google rejected the credentials (401/403) — the user must reconnect. */
@@ -1060,7 +1071,19 @@ export async function readSyncStatus(
     .order("created_at", { ascending: false })
     .limit(25);
 
-  const calendars = (states ?? []).map((s: any) => ({
+  const { sharedGoogleAllowed } = await import("./shared-google.server");
+  const available = await sharedGoogleAllowed(userId);
+
+  // Only calendars that are still selected count. A calendar the user has
+  // since unticked is never pulled again, so its old error (or old success
+  // time) could never clear and left the warning stuck on.
+  const selected = new Set(settings.selected_calendar_ids);
+  const calendars = (available ? (states ?? []) : [])
+    .filter((s: any) => {
+      const id = s.calendar_id ?? (String(s.provider).replace(`${PROVIDER_PREFIX}:`, "") || "primary");
+      return selected.has(id);
+    })
+    .map((s: any) => ({
     calendarId:
       s.calendar_id ?? (String(s.provider).replace(`${PROVIDER_PREFIX}:`, "") || "primary"),
     hasSyncToken: Boolean(s.sync_token),
@@ -1086,8 +1109,8 @@ export async function readSyncStatus(
     log: (log ?? []) as Array<{ level: string; message: string; created_at: string }>,
     lastSyncedAt,
   });
-  const connected = Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]);
-  const needsReauth = deriveNeedsReauth({
+  const connected = available && Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]);
+  const needsReauth = available && deriveNeedsReauth({
     connected,
     everConnected: calendars.length > 0 || lastSyncedAt !== null,
     lastError,
@@ -1099,7 +1122,8 @@ export async function readSyncStatus(
 
   return {
     connected,
-    gmailConnected: Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
+    available,
+    gmailConnected: available && Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
     lastSyncedAt,
     needsReauth,
     lastError,
@@ -1142,6 +1166,7 @@ export async function resetSyncTokens(supabase: SupabaseClient, userId: string) 
 export async function readSyncStatusSafe(): Promise<SyncStatus> {
   const fallback: SyncStatus = {
     connected: false,
+    available: false,
     gmailConnected: false,
     lastSyncedAt: null,
     needsReauth: false,

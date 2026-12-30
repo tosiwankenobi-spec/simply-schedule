@@ -71,6 +71,7 @@ function SyncSetupPage() {
   const calendars = useQuery({
     queryKey: ["google-calendars"],
     queryFn: () => listGoogleCalendars(),
+    enabled: status.data?.available === true,
     retry: false,
   });
 
@@ -147,6 +148,17 @@ function SyncSetupPage() {
         <div className="mt-8">
           <SyncCentre />
         </div>
+
+        {status.data && !status.data.available ? (
+          <p
+            role="note"
+            className="mt-6 rounded-2xl border border-border bg-card/90 p-5 text-sm leading-6 text-muted-foreground"
+          >
+            Google Calendar can't be connected to your account yet, so the Google settings below
+            have nothing to act on. Outlook, phone calendars and calendar files work today — use
+            the buttons in the Sync centre above.
+          </p>
+        ) : null}
 
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
           {/* Conflict resolution */}

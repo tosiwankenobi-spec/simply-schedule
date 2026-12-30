@@ -291,36 +291,66 @@ export type Database = {
       bookings: {
         Row: {
           appointment_id: string | null
+          cancelled_at: string | null
           created_at: string
           ends_at: string
           guest_email: string
           guest_name: string
+          guest_timezone: string | null
           id: string
           link_id: string
+          no_show_at: string | null
+          no_show_email_at: string | null
+          no_show_email_state: string | null
+          rebook_token_hash: string | null
+          reminder_1h_sent_at: string | null
+          reminder_24h_sent_at: string | null
+          reminder_last_error: string | null
           starts_at: string
+          status: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           appointment_id?: string | null
+          cancelled_at?: string | null
           created_at?: string
           ends_at: string
           guest_email: string
           guest_name: string
+          guest_timezone?: string | null
           id?: string
           link_id: string
+          no_show_at?: string | null
+          no_show_email_at?: string | null
+          no_show_email_state?: string | null
+          rebook_token_hash?: string | null
+          reminder_1h_sent_at?: string | null
+          reminder_24h_sent_at?: string | null
+          reminder_last_error?: string | null
           starts_at: string
+          status?: string
           user_id: string
         }
         Update: {
           appointment_id?: string | null
+          cancelled_at?: string | null
           created_at?: string
           ends_at?: string
           guest_email?: string
           guest_name?: string
+          guest_timezone?: string | null
           id?: string
           link_id?: string
+          no_show_at?: string | null
+          no_show_email_at?: string | null
+          no_show_email_state?: string | null
+          rebook_token_hash?: string | null
+          reminder_1h_sent_at?: string | null
+          reminder_24h_sent_at?: string | null
+          reminder_last_error?: string | null
           starts_at?: string
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -390,6 +420,25 @@ export type Database = {
           created_at?: string
           email?: string
           reason?: string
+        }
+        Relationships: []
+      }
+      chronos_shared_google_accounts: {
+        Row: {
+          created_at: string
+          email: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          reason?: string | null
         }
         Relationships: []
       }
@@ -807,6 +856,31 @@ export type Database = {
           travel_buffer_min?: number
           travel_mode?: string
           travel_reminders_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      onboarding_checklist: {
+        Row: {
+          completed_at: string | null
+          dismissed_at: string | null
+          first_seen_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          dismissed_at?: string | null
+          first_seen_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          dismissed_at?: string | null
+          first_seen_at?: string
           updated_at?: string
           user_id?: string
         }

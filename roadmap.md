@@ -13,6 +13,13 @@ rebuilding anything.
       checked in preview; not published. A move on a real Google Calendar or
       Outlook event has not been tried against the live provider yet.
 
+- [ ] Batch 2: public landing page at /, sync status + automatic retry + reconnect,
+      booking polish (guest time zone, reminder emails, no-show follow-up),
+      getting-started checklist. Verify in preview; do not publish.
+- [ ] Shared Google link limited to the owner accounts (it was copying the owner's
+      calendar into other accounts). Jeff approved deleting the copies already in
+      non-owner accounts: delete only Google-synced copies, report the count.
+
 ## 1. Per-user Microsoft Outlook sync — DONE
 
 ### Current validation request

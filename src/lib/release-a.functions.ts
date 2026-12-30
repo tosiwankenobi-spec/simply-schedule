@@ -16,6 +16,8 @@ import {
   type BusyInterval,
 } from "./booking-links";
 import { validateSplitParts } from "./task-splitting";
+import { bookingDisplayStatus, canMarkNoShow, type BookingDisplayStatus } from "./booking-reminders";
+import { formatWhenInZone, isValidTimeZone } from "./booking-time";
 
 // New tables are not in the generated Database types yet; access them through
 // a narrow untyped view instead of weakening types everywhere else.
@@ -29,6 +31,8 @@ type UntypedTable = {
 type UntypedQuery = PromiseLike<{ data: unknown; error: { message: string } | null }> & {
   eq: (col: string, val: unknown) => UntypedQuery;
   neq: (col: string, val: unknown) => UntypedQuery;
+  in: (col: string, val: unknown[]) => UntypedQuery;
+  or: (filter: string) => UntypedQuery;
   gte: (col: string, val: unknown) => UntypedQuery;
   lte: (col: string, val: unknown) => UntypedQuery;
   order: (col: string, opts?: Record<string, unknown>) => UntypedQuery;
@@ -310,12 +314,27 @@ type LinkRow = {
 async function loadPublicLink(token: string): Promise<LinkRow | null> {
   if (!isPlausibleBookingToken(token)) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await table(supabaseAdmin, "booking_links")
-    .select(
-      "id,user_id,title,duration_min,buffer_min,days_ahead,work_start_min,work_end_min,tz_offset_min,enabled,expires_at",
-    )
-    .eq("token_hash", await hashToken(token))
+  const tokenHash = await hashToken(token);
+  const linkColumns =
+    "id,user_id,title,duration_min,buffer_min,days_ahead,work_start_min,work_end_min,tz_offset_min,enabled,expires_at";
+  let { data } = await table(supabaseAdmin, "booking_links")
+    .select(linkColumns)
+    .eq("token_hash", tokenHash)
     .maybeSingle();
+  if (!data) {
+    // A rebooking link from a no-show follow-up email: it opens the same
+    // booking link, and only while that link is still on and unexpired.
+    const { data: missed } = await table(supabaseAdmin, "bookings")
+      .select("link_id")
+      .eq("rebook_token_hash", tokenHash)
+      .maybeSingle();
+    if (missed?.["link_id"]) {
+      ({ data } = await table(supabaseAdmin, "booking_links")
+        .select(linkColumns)
+        .eq("id", missed["link_id"])
+        .maybeSingle());
+    }
+  }
   if (!data || !data["enabled"]) return null;
   if (data["expires_at"] && Date.parse(String(data["expires_at"])) < Date.now()) return null;
   return {
@@ -379,6 +398,8 @@ const bookSchema = z.object({
   guestName: z.string().min(1).max(120),
   guestEmail: z.string().email().max(200),
   note: z.string().max(500).optional(),
+  /** The time zone the guest was shown times in (IANA name). */
+  guestTimezone: z.string().max(100).optional(),
 });
 
 export const bookPublicSlot = createServerFn({ method: "POST" })
@@ -435,6 +456,7 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
       appointment_id: appointment?.["id"] ?? null,
       guest_name: data.guestName.trim(),
       guest_email: data.guestEmail.trim(),
+      guest_timezone: isValidTimeZone(data.guestTimezone) ? data.guestTimezone : null,
       starts_at: new Date(startsAtMs).toISOString(),
       ends_at: endsAt,
     });
@@ -458,4 +480,277 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
       /* push is optional */
     }
     return { ok: true, startsAt: new Date(startsAtMs).toISOString(), endsAt, title: link.title };
+  });
+
+
+/* ---------------- Bookings (owner): list + no-show follow-up ---------------- */
+
+const PUBLIC_SITE_URL = "https://verolane.online";
+
+export type HostBooking = {
+  id: string;
+  linkTitle: string;
+  guestName: string;
+  guestEmail: string;
+  guestTimezone: string | null;
+  startsAt: string;
+  endsAt: string;
+  status: BookingDisplayStatus;
+  /** Whether "Mark as no-show" is offered, and why not when it is not. */
+  canMarkNoShow: boolean;
+  noShowBlockedReason: string | null;
+  /** sent | suppressed | failed | no_link | sending | null */
+  noShowEmailState: string | null;
+  reminder24hSentAt: string | null;
+  reminder1hSentAt: string | null;
+};
+
+const NO_SHOW_REASON: Record<string, string> = {
+  cancelled: "This booking was cancelled.",
+  already: "Already marked as a no-show.",
+  "not-started": "You can mark a no-show once the start time has passed.",
+  "too-old": "This booking is more than two weeks old.",
+};
+
+/** Deterministic, unguessable rebooking token: only its hash is stored. */
+async function rebookTokenFor(bookingId: string): Promise<string> {
+  const secret =
+    process.env["PLAN_PREVIEW_SIGNING_SECRET"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!secret) throw new Error("Rebooking links are not configured.");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(`chronos-rebook:${bookingId}`),
+  );
+  let binary = "";
+  for (const byte of new Uint8Array(signature)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export const listHostBookings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<HostBooking[]> => {
+    const nowMs = Date.now();
+    const bookings = await rows(
+      table(context.supabase, "bookings")
+        .select(
+          "id,link_id,appointment_id,guest_name,guest_email,guest_timezone,starts_at,ends_at,status,no_show_email_state,reminder_24h_sent_at,reminder_1h_sent_at",
+        )
+        .eq("user_id", context.userId)
+        .gte("starts_at", new Date(nowMs - 30 * 86400000).toISOString())
+        .order("starts_at", { ascending: false })
+        .limit(50),
+    );
+    if (bookings.length === 0) return [];
+    const links = await rows(
+      table(context.supabase, "booking_links").select("id,title").eq("user_id", context.userId),
+    );
+    const titles = new Map(links.map((l) => [String(l["id"]), String(l["title"])]));
+
+    // A booking whose schedule entry the host removed is cancelled.
+    const appointmentIds = bookings
+      .filter((b) => b["status"] === "confirmed" && b["appointment_id"])
+      .map((b) => String(b["appointment_id"]));
+    const alive = new Set<string>();
+    if (appointmentIds.length > 0) {
+      const found = await rows(
+        table(context.supabase, "appointments")
+          .select("id")
+          .eq("user_id", context.userId)
+          .in("id", appointmentIds),
+      );
+      for (const a of found) alive.add(String(a["id"]));
+    }
+    const removed = bookings.filter(
+      (b) => b["status"] === "confirmed" && b["appointment_id"] && !alive.has(String(b["appointment_id"])),
+    );
+    if (removed.length > 0) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await table(supabaseAdmin, "bookings")
+        .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
+        .eq("user_id", context.userId)
+        .eq("status", "confirmed")
+        .in("id", removed.map((b) => String(b["id"])));
+      for (const b of removed) b["status"] = "cancelled";
+    }
+
+    return bookings.map((b) => {
+      const startsAtMs = Date.parse(String(b["starts_at"]));
+      const endsAtMs = Date.parse(String(b["ends_at"]));
+      const status = String(b["status"]);
+      const decision = canMarkNoShow({ status, startsAtMs, nowMs });
+      return {
+        id: String(b["id"]),
+        linkTitle: titles.get(String(b["link_id"])) ?? "Booking",
+        guestName: String(b["guest_name"] ?? ""),
+        guestEmail: String(b["guest_email"] ?? ""),
+        guestTimezone: (b["guest_timezone"] as string | null) ?? null,
+        startsAt: String(b["starts_at"]),
+        endsAt: String(b["ends_at"]),
+        status: bookingDisplayStatus({ status, startsAtMs, endsAtMs, nowMs }),
+        canMarkNoShow: decision.ok,
+        noShowBlockedReason: decision.ok ? null : (NO_SHOW_REASON[decision.reason] ?? null),
+        noShowEmailState: (b["no_show_email_state"] as string | null) ?? null,
+        reminder24hSentAt: (b["reminder_24h_sent_at"] as string | null) ?? null,
+        reminder1hSentAt: (b["reminder_1h_sent_at"] as string | null) ?? null,
+      };
+    });
+  });
+
+export type NoShowResult = {
+  ok: true;
+  /** sent | suppressed | failed | no_link | already_sent */
+  email: "sent" | "suppressed" | "failed" | "no_link" | "already_sent";
+  message: string;
+};
+
+/**
+ * Marks a booking as a no-show and emails the guest a polite follow-up with
+ * a rebooking link — once. Calling it again only retries an email that
+ * failed; a follow-up that already went out is never sent twice.
+ */
+export const markBookingNoShow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }): Promise<NoShowResult> => {
+    const { data: booking } = await table(context.supabase, "bookings")
+      .select(
+        "id,link_id,appointment_id,guest_name,guest_email,guest_timezone,starts_at,status,no_show_email_state",
+      )
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!booking) throw new Error("That booking could not be found.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let status = String(booking["status"]);
+
+    if (status === "confirmed") {
+      if (booking["appointment_id"]) {
+        const { data: appointment } = await table(context.supabase, "appointments")
+          .select("id")
+          .eq("id", booking["appointment_id"])
+          .maybeSingle();
+        if (!appointment) {
+          await table(supabaseAdmin, "bookings")
+            .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
+            .eq("id", data.id)
+            .eq("user_id", context.userId)
+            .eq("status", "confirmed");
+          throw new Error(NO_SHOW_REASON["cancelled"]);
+        }
+      }
+      const decision = canMarkNoShow({
+        status,
+        startsAtMs: Date.parse(String(booking["starts_at"])),
+        nowMs: Date.now(),
+      });
+      if (!decision.ok) throw new Error(NO_SHOW_REASON[decision.reason] ?? "Not available.");
+      await table(supabaseAdmin, "bookings")
+        .update({ status: "no_show", no_show_at: new Date().toISOString() })
+        .eq("id", data.id)
+        .eq("user_id", context.userId)
+        .eq("status", "confirmed");
+      status = "no_show";
+    } else if (status !== "no_show") {
+      throw new Error(NO_SHOW_REASON[status] ?? "This booking can't be marked as a no-show.");
+    }
+
+    // Claim the follow-up email: only an unsent or failed one can be claimed,
+    // and only by one request at a time.
+    const { data: claimed, error: claimError } = await table(supabaseAdmin, "bookings")
+      .update({ no_show_email_state: "sending" })
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .eq("status", "no_show")
+      .or("no_show_email_state.is.null,no_show_email_state.eq.failed")
+      .select("id");
+    if (claimError) throw new Error("Couldn't record the no-show. Please try again.");
+    if (((claimed as unknown[] | null) ?? []).length === 0) {
+      return {
+        ok: true,
+        email: "already_sent",
+        message: "Already marked as a no-show. The follow-up was not sent again.",
+      };
+    }
+
+    const finish = async (state: "sent" | "suppressed" | "failed" | "no_link", extra = {}) => {
+      await table(supabaseAdmin, "bookings")
+        .update({
+          no_show_email_state: state,
+          ...(state === "sent" ? { no_show_email_at: new Date().toISOString() } : {}),
+          ...extra,
+        })
+        .eq("id", data.id)
+        .eq("user_id", context.userId);
+    };
+
+    // The rebooking link only works while the booking link is on.
+    const { data: link } = await table(context.supabase, "booking_links")
+      .select("id,title,enabled,expires_at")
+      .eq("id", booking["link_id"])
+      .maybeSingle();
+    const linkUsable =
+      Boolean(link?.["enabled"]) &&
+      !(link?.["expires_at"] && Date.parse(String(link["expires_at"])) < Date.now());
+    if (!link || !linkUsable) {
+      await finish("no_link");
+      return {
+        ok: true,
+        email: "no_link",
+        message:
+          "Marked as a no-show. No email was sent, because that booking link is turned off or expired, so there is nothing to rebook with.",
+      };
+    }
+
+    try {
+      const token = await rebookTokenFor(data.id);
+      await table(supabaseAdmin, "bookings")
+        .update({ rebook_token_hash: await hashToken(token) })
+        .eq("id", data.id)
+        .eq("user_id", context.userId);
+      const { sendTemplateEmail } = await import("./email-templates/send-email");
+      const result = await sendTemplateEmail("booking-no-show", String(booking["guest_email"]), {
+        idempotencyKey: `booking-no-show-${data.id}`,
+        templateData: {
+          guestName: String(booking["guest_name"] ?? ""),
+          bookingTitle: String(link["title"]),
+          whenLabel: formatWhenInZone(
+            String(booking["starts_at"]),
+            (booking["guest_timezone"] as string | null) ?? null,
+          ),
+          rebookUrl: `${PUBLIC_SITE_URL}/book/${token}`,
+        },
+      });
+      if (!result.sent) {
+        await finish("suppressed");
+        return {
+          ok: true,
+          email: "suppressed",
+          message:
+            "Marked as a no-show. The guest has turned off emails from Chronos-V, so no follow-up was sent.",
+        };
+      }
+      await finish("sent");
+      return {
+        ok: true,
+        email: "sent",
+        message: "Marked as a no-show. A follow-up with a rebooking link was emailed to the guest.",
+      };
+    } catch (error) {
+      console.error("No-show follow-up email failed", error);
+      await finish("failed");
+      return {
+        ok: true,
+        email: "failed",
+        message: "Marked as a no-show, but the follow-up email could not be sent. You can try again.",
+      };
+    }
   });

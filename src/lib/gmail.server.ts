@@ -385,6 +385,8 @@ export async function runGmailSync(
   userId: string,
   opts?: { tzOffsetMin?: number },
 ): Promise<GmailSyncResult> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   const result: GmailSyncResult = {
     scanned: 0,
     imported: 0,
@@ -579,6 +581,20 @@ export async function readGmailStatus(
     getSettings(supabase, userId),
   ]);
   const AUTH_HINT = /\b(401|403)\b|denied|invalid_grant|unauthori[sz]ed|insufficient/i;
+  const { sharedGoogleAllowed } = await import("./shared-google.server");
+  if (!(await sharedGoogleAllowed(userId))) {
+    return {
+      connected: false,
+      enabled: settings.gmail_sync_enabled,
+      lastSyncedAt: null,
+      minutesSinceSync: null,
+      hasHistoryId: false,
+      messagesSeen: 0,
+      runs: 0,
+      lastError: null,
+      needsReauth: false,
+    };
+  }
   return {
     connected: Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
     enabled: settings.gmail_sync_enabled,
@@ -691,6 +707,8 @@ export async function sendGmailReply(
   userId: string,
   input: { appointmentId: string; kind: ReplyKind; body: string },
 ): Promise<{ ok: true; threadId: string }> {
+  const { assertSharedGoogle } = await import("./shared-google.server");
+  await assertSharedGoogle(userId);
   const settings = await getSettings(supabase, userId);
   if (!settings.gmail_sync_enabled) {
     throw new Error("Gmail access is paused in Privacy controls.");

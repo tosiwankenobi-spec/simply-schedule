@@ -185,10 +185,13 @@ export async function readPrivacyStatus(
     outlookTaskCount += count ?? 0;
   }
 
+  const { sharedGoogleAllowed } = await import("./shared-google.server");
+  const googleAllowed = await sharedGoogleAllowed(userId);
   return {
     calendar: {
-      configured: Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]),
+      configured: googleAllowed && Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]),
       enabled:
+        googleAllowed &&
         Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]) &&
         settings.selected_calendar_ids.length > 0,
       selectedCalendars: settings.selected_calendar_ids.length,
@@ -197,8 +200,9 @@ export async function readPrivacyStatus(
       lastAccessedAt: calendarState.data?.last_synced_at ?? null,
     },
     gmail: {
-      configured: Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
-      enabled: Boolean(process.env["GOOGLE_MAIL_API_KEY"]) && settings.gmail_sync_enabled,
+      configured: googleAllowed && Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
+      enabled:
+        googleAllowed && Boolean(process.env["GOOGLE_MAIL_API_KEY"]) && settings.gmail_sync_enabled,
       importedItems: (gmailImported.count ?? 0) + gmailTaskCount,
       lastAccessedAt: gmailState.data?.last_synced_at ?? null,
     },

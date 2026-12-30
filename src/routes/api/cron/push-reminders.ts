@@ -30,12 +30,25 @@ export const Route = createFileRoute("/api/cron/push-reminders")({
         if (auth !== "ok") {
           return Response.json({ error: "Unauthorized." }, { status: 401 });
         }
+        // Guest booking reminder emails ride the same schedule. They run
+        // on their own so a failure in one sweep never blocks the other.
+        let bookingReminders: unknown = null;
+        try {
+          const { runBookingReminderSweep } = await import("@/lib/booking-reminders.server");
+          bookingReminders = await runBookingReminderSweep();
+        } catch (error) {
+          console.error("Booking reminder sweep failed", error);
+          bookingReminders = { error: "failed; next run retries" };
+        }
         try {
           const summary = await runPushReminderSweep();
-          return Response.json({ ok: true, ...summary });
+          return Response.json({ ok: true, ...summary, bookingReminders });
         } catch (error) {
           console.error("Push reminder sweep failed", error);
-          return Response.json({ error: "Sweep failed; next run retries." }, { status: 500 });
+          return Response.json(
+            { error: "Sweep failed; next run retries.", bookingReminders },
+            { status: 500 },
+          );
         }
       },
       GET: async () =>

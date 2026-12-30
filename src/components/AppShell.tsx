@@ -22,6 +22,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SyncProvider } from "@/components/SyncProvider";
+import { SyncStatusIndicator } from "@/components/SyncStatusIndicator";
 import { InstallAppPrompt } from "@/components/InstallAppPrompt";
 import { initializeNotificationDelivery } from "@/lib/mobile-notifications";
 
@@ -97,6 +99,7 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
   };
 
   return (
+    <SyncProvider>
     <div className="min-h-screen bg-background lg:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto bg-ink px-4 py-5 text-paper lg:flex">
         <Link to="/today" className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5">
@@ -133,6 +136,9 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
         </Button>
 
         <div className="mt-auto space-y-1 pt-8">
+          <div className="px-1 pb-2">
+            <SyncStatusIndicator tone="dark" />
+          </div>
           <DesktopNavigationLink item={{ label: "Settings", to: "/settings", icon: Settings2 }} />
           <DesktopNavigationLink item={{ label: "Privacy", to: "/privacy", icon: ShieldCheck }} />
           <button
@@ -250,6 +256,7 @@ export function AppShell({ children, userId }: { children: ReactNode; userId: st
 
       <InstallAppPrompt />
     </div>
+    </SyncProvider>
   );
 }
 

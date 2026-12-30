@@ -15,6 +15,13 @@
       "when": 1798590230449,
       "tag": "0001_chronos_plus_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798591248931,
+      "tag": "0002_batch2_bookings_onboarding_shared_google",
+      "breakpoints": true
     }
   ]
 }

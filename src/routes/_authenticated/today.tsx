@@ -12,6 +12,8 @@ import {
 import { AllDayBadge, CommitmentBadge, SourceBadge } from "@/components/ScheduleBadges";
 import { Button } from "@/components/ui/button";
 import { SyncAlert } from "@/components/SyncAlert";
+import { OnboardingChecklist } from "@/components/OnboardingChecklist";
+import { SyncStatusIndicator } from "@/components/SyncStatusIndicator";
 import { ConflictBanner } from "@/components/SmartScheduling";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TaskNudge } from "@/components/TaskNudge";
@@ -91,7 +93,10 @@ function TodayPage() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">{format(now, "EEEE, MMMM d")}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="lg:hidden">
+              <SyncStatusIndicator />
+            </span>
             <NotificationBell />
             <Button
               asChild
@@ -107,6 +112,7 @@ function TodayPage() {
         </header>
 
         <SyncAlert />
+        <OnboardingChecklist />
         <ConflictBanner />
 
         {!isLoading &&

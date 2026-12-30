@@ -98,6 +98,25 @@ export const completeOutlookConnect = createServerFn({ method: "POST" })
     }
     await saveConnectionKeyForUser(context.userId, connectorId, connectionAPIKey);
 
+    // A fresh connection supersedes any earlier "Microsoft rejected the
+    // connection" error. Without this the reconnect-needed state stayed on
+    // after a successful reconnect until some later sync happened to run.
+    try {
+      await (context.supabase as never as {
+        from: (t: string) => {
+          update: (p: unknown) => {
+            eq: (c: string, v: string) => { like: (c: string, v: string) => Promise<unknown> };
+          };
+        };
+      })
+        .from("sync_state")
+        .update({ last_error: null })
+        .eq("user_id", context.userId)
+        .like("provider", "microsoft_outlook:%");
+    } catch {
+      /* the next sync clears it anyway */
+    }
+
     const { refreshAccountLabel, discoverCalendars } = await import("./outlook.server");
     await refreshAccountLabel(context.userId);
     try {
