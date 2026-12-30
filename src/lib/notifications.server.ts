@@ -220,48 +220,20 @@ export function buildAdaptiveReminderPreview(
     .filter((appointment) => appointment.signals.length > 0);
 }
 
-const GMAIL_SEND =
-  "https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me/messages/send";
-
-function base64Url(input: string) {
-  const bytes = new TextEncoder().encode(input);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  const b64 = typeof btoa === "function" ? btoa(bin) : "";
-  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-/** Sends one digest email through the linked Gmail connector. Returns null on success. */
+/**
+ * Sends one reminder email through the app's own email sender. Returns null
+ * on success. It deliberately does not use the shared Gmail connection:
+ * that is the owner's mailbox and must never send other people's reminders.
+ */
 export async function sendEmail(to: string, subject: string, text: string): Promise<string | null> {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const gmailKey = process.env["GOOGLE_MAIL_API_KEY"];
-  if (!lovableKey || !gmailKey) return "Email is not connected yet.";
-
-  const mime = [
-    `To: ${to}`,
-    `Subject: ${subject}`,
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "",
-    text,
-  ].join("\r\n");
-
   try {
-    const res = await fetch(GMAIL_SEND, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": gmailKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ raw: base64Url(mime) }),
+    const { sendTemplateEmail } = await import("./email-templates/send-email");
+    const result = await sendTemplateEmail("reminder-digest", to, {
+      templateData: { subject, text },
     });
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      return `Email failed (${res.status}): ${body.slice(0, 160)}`;
-    }
-    return null;
+    return result.sent ? null : "That address has turned off emails from Chronos-V.";
   } catch (e) {
-    return `Email failed: ${e instanceof Error ? e.message : "unknown error"}`;
+    console.error("Reminder email failed", e);
+    return `Email failed: ${e instanceof Error ? e.message.slice(0, 160) : "unknown error"}`;
   }
 }

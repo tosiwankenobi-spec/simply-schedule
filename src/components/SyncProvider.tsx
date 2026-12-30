@@ -38,9 +38,13 @@ type RunState = {
   failures: number;
   /** When the next automatic retry is due (ms), after a failure. */
   nextRetryAt: number | null;
+  /** When the last run finished (ms). */
+  lastRunAt: number | null;
 };
 
-const IDLE: RunState = { syncing: false, failures: 0, nextRetryAt: null };
+const IDLE: RunState = { syncing: false, failures: 0, nextRetryAt: null, lastRunAt: null };
+/** Never start two background runs for one connection within a minute. */
+const MIN_GAP_MS = 60_000;
 const TICK_MS = 30_000;
 const GOOGLE_FRESH_MS = 5 * 60_000;
 const OUTLOOK_FRESH_MS = 15 * 60_000;
@@ -49,6 +53,8 @@ export type SyncConnectionView = {
   id: ProviderId;
   label: string;
   state: SyncHealthState;
+  /** The recorded state, ignoring a sync that is running right now. */
+  settled: SyncHealthState;
   lastSuccessAt: string | null;
   error: string | null;
   run: RunState;
@@ -117,6 +123,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         syncing: false,
         failures,
         nextRetryAt: ok ? null : Date.now() + retryDelayMs(failures),
+        lastRunAt: Date.now(),
       });
       void qc.invalidateQueries({ queryKey: ["sync-status"] });
       void qc.invalidateQueries({ queryKey: ["outlook", "status"] });
@@ -177,6 +184,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (g) {
       const run = runsRef.current.google;
       if (
+        !(run.lastRunAt && now - run.lastRunAt < MIN_GAP_MS) &&
         shouldAutoSync({
           connected: g.connected,
           needsReauth: g.needsReauth,
@@ -200,6 +208,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (o) {
       const run = runsRef.current.outlook;
       if (
+        !(run.lastRunAt && now - run.lastRunAt < MIN_GAP_MS) &&
         shouldAutoSync({
           connected: o.connected,
           needsReauth: o.needsReauth,
@@ -257,6 +266,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           autoSync: g.settings.auto_sync_enabled,
           syncing: runs.google.syncing,
           nowMs,
+        }),        settled: deriveConnectionHealth({
+          connected: g.connected,
+          needsReauth: g.needsReauth,
+          lastError: g.lastError,
+          lastSuccessAt: g.lastSyncedAt,
+          autoSync: g.settings.auto_sync_enabled,
+          syncing: false,
+          nowMs,
         }),
         lastSuccessAt: g.lastSyncedAt,
         error: g.lastError,
@@ -274,6 +291,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           lastSuccessAt: o.lastSuccessAt,
           autoSync: o.selectedCalendars > 0,
           syncing: runs.outlook.syncing,
+          nowMs,
+        }),        settled: deriveConnectionHealth({
+          connected: true,
+          needsReauth: o.needsReauth,
+          lastError: o.lastError ?? (o.incomplete ? "The last Outlook sync did not finish." : null),
+          lastSuccessAt: o.lastSuccessAt,
+          autoSync: o.selectedCalendars > 0,
+          syncing: false,
           nowMs,
         }),
         lastSuccessAt: o.lastSuccessAt,

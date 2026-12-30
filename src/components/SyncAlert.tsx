@@ -14,7 +14,7 @@ import { isProblem, relativeTime, untilLabel } from "@/lib/sync-health";
  */
 export function SyncAlert() {
   const sync = useSync();
-  const problems = sync.connections.filter((c) => isProblem(c.state));
+  const problems = sync.connections.filter((c) => isProblem(c.settled));
   if (problems.length === 0) return null;
   return (
     <div className="mt-6 space-y-3">
@@ -28,7 +28,7 @@ export function SyncAlert() {
 function ConnectionAlert({ connection }: { connection: SyncConnectionView }) {
   const sync = useSync();
   const [busy, setBusy] = useState(false);
-  const reconnect = connection.state === "reconnect";
+  const reconnect = connection.settled === "reconnect";
   const last = relativeTime(connection.lastSuccessAt, sync.nowMs);
   const exact = connection.lastSuccessAt
     ? format(new Date(connection.lastSuccessAt), "MMM d, yyyy 'at' h:mm a")
@@ -56,7 +56,7 @@ function ConnectionAlert({ connection }: { connection: SyncConnectionView }) {
 
   const title = reconnect
     ? `${connection.label} needs reconnecting`
-    : connection.state === "failed"
+    : connection.settled === "failed"
       ? `${connection.label} sync failed`
       : `${connection.label} is out of date`;
 
@@ -64,7 +64,7 @@ function ConnectionAlert({ connection }: { connection: SyncConnectionView }) {
     <div
       role="alert"
       data-sync-alert={connection.id}
-      data-sync-state={connection.state}
+      data-sync-state={connection.settled}
       className={`rounded-xl border px-4 py-3.5 ${
         reconnect ? "border-destructive/40 bg-destructive/5" : "border-accent/40 bg-accent/5"
       }`}
