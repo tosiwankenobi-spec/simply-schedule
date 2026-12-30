@@ -18,3 +18,4 @@
 - Background calendar sync, retry backoff and the sync status all live in `SyncProvider` (src/components/SyncProvider.tsx) with rules in src/lib/sync-health.ts; pages start a sync through `useSync()`, never their own timer. Why: one loop, one honest state on every page.
 - Booking reminder emails are sent by the scheduled sweep (src/lib/booking-reminders.server.ts): claim the reminder column first, send with a per-booking idempotency key, release the claim on failure. Why: retries must never send a guest the same email twice.
 
+- Plus checkout uses the saved Stripe prices found by lookup key (`PLUS_PRICE_LOOKUP_KEYS`), never hard-coded price IDs, with adaptive pricing off; the webhook (`applyStripeEvent`) writes Stripe's current copy of the subscription, not the event's. Why: checkout must match the pricing page, and events arrive twice or out of order.
