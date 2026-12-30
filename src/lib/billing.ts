@@ -109,6 +109,11 @@ export type BillingState = {
   interval: BillingInterval | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
+  /**
+   * True when Plus is a free grant decided on the server (no Stripe
+   * subscription, nothing billed). Never set from the browser.
+   */
+  complimentary: boolean;
   /** True when Stripe secrets are configured and checkout can open. */
   checkoutConfigured: boolean;
 };
@@ -119,6 +124,7 @@ export const FREE_BILLING_STATE: BillingState = {
   interval: null,
   currentPeriodEnd: null,
   cancelAtPeriodEnd: false,
+  complimentary: false,
   checkoutConfigured: false,
 };
 

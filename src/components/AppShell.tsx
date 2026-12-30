@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarClock,
   CalendarDays,
   CheckSquare2,
   Crosshair,
@@ -29,6 +30,7 @@ type NavigationItem = {
   to:
     | "/today"
     | "/app"
+    | "/smart-scheduling"
     | "/planner"
     | "/inbox"
     | "/tasks"
@@ -45,6 +47,7 @@ type NavigationItem = {
 const PRIMARY_NAV: NavigationItem[] = [
   { label: "Today", to: "/today", icon: Sun },
   { label: "Timeline", to: "/app", icon: CalendarDays },
+  { label: "Smart scheduling", to: "/smart-scheduling", icon: CalendarClock },
   { label: "AI planner", to: "/planner", icon: Sparkles },
   { label: "Smart inbox", to: "/inbox", icon: Inbox },
   { label: "Tasks", to: "/tasks", icon: ListTodo },
@@ -56,6 +59,7 @@ const PRIMARY_NAV: NavigationItem[] = [
 
 const MOBILE_NAV = PRIMARY_NAV.slice(0, 2);
 const MOBILE_MORE_NAV: NavigationItem[] = [
+  { label: "Smart scheduling", to: "/smart-scheduling", icon: CalendarClock },
   { label: "Focus", to: "/focus", icon: Crosshair },
   { label: "AI planner", to: "/planner", icon: Sparkles },
   { label: "Smart inbox", to: "/inbox", icon: Inbox },

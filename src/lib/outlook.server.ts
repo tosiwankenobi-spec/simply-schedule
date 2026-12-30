@@ -530,7 +530,9 @@ async function applyRemoteEvent(
 
   const { data: existing, error: readError } = await supabase
     .from("appointments")
-    .select("id, updated_at, last_synced_at, title, household_id, household_visibility")
+    .select(
+      "id, updated_at, last_synced_at, title, household_id, household_visibility, source_metadata",
+    )
     .eq("user_id", userId)
     .eq("provider", OUTLOOK_PROVIDER)
     .eq("provider_account_id", "me")
@@ -598,6 +600,8 @@ async function applyRemoteEvent(
     remote_updated_at: ev.remote_updated_at,
     last_synced_at: nowIso,
     sync_status: "synced",
+    // Smart Scheduling ignores invitations the person declined.
+    source_metadata: withResponseStatus(existing?.source_metadata, ev.declined),
   };
 
   if (existing) {
@@ -760,6 +764,120 @@ async function push(
       );
     }
   }
+}
+
+function withResponseStatus(existing: unknown, declined: boolean) {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...(existing as Record<string, unknown>) }
+      : {};
+  if (declined) base["response_status"] = "declined";
+  else delete base["response_status"];
+  return Object.keys(base).length > 0 ? base : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Move one event (Smart Scheduling)                                   */
+/* ------------------------------------------------------------------ */
+
+export type OutlookMoveResult = { ok: true; note?: string } | { ok: false; message: string };
+
+/**
+ * Move one linked event in Outlook, then mirror the new time locally.
+ * Outlook is changed first: if Microsoft refuses, the local copy is left
+ * exactly as it was so the app never shows a move that did not happen.
+ */
+export async function moveOutlookEventTime(
+  supabase: SupabaseClient,
+  userId: string,
+  row: {
+    id: string;
+    title: string;
+    calendar_event_id: string;
+    timezone: string | null;
+    location: string | null;
+    notes: string | null;
+  },
+  startsAt: string,
+  endsAt: string,
+): Promise<OutlookMoveResult> {
+  const parsed = parseEventKey(row.calendar_event_id);
+  if (!parsed) {
+    return {
+      ok: false,
+      message: "Chronos-V couldn't find this event in Outlook, so nothing changed.",
+    };
+  }
+  try {
+    const key = await requireKey(userId);
+    const graph = rowToGraphEvent({
+      title: row.title,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      location: row.location,
+      notes: row.notes,
+      is_all_day: false,
+      timezone: row.timezone,
+    });
+    // Only the times are sent, so nothing else about the event is touched.
+    const { status, summary } = await graphFetch(
+      key,
+      `/me/events/${encodeURIComponent(parsed.eventId)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ start: graph["start"], end: graph["end"] }),
+      },
+    );
+    if (status === 404) {
+      return {
+        ok: false,
+        message:
+          "That event no longer exists in Outlook. Nothing changed — sync to refresh your schedule.",
+      };
+    }
+    if (status >= 300) {
+      await logEvent(
+        supabase,
+        userId,
+        "error",
+        "smart_reschedule",
+        summary || `Outlook move failed (${status})`,
+      );
+      return {
+        ok: false,
+        message:
+          status === 403
+            ? "Outlook didn't allow the change — the calendar may be read-only, or the event belongs to someone else. Nothing changed."
+            : "Outlook couldn't move this event right now. Nothing changed.",
+      };
+    }
+  } catch (e) {
+    if (e instanceof OutlookAuthError) {
+      return {
+        ok: false,
+        message: "Outlook needs to be reconnected before events can be moved. Nothing changed.",
+      };
+    }
+    return { ok: false, message: "Outlook couldn't be reached. Nothing changed." };
+  }
+
+  const { error } = await supabase
+    .from("appointments")
+    .update({
+      starts_at: startsAt,
+      ends_at: endsAt,
+      last_synced_at: new Date().toISOString(),
+      sync_status: "synced",
+    })
+    .eq("id", row.id)
+    .eq("user_id", userId);
+  if (error) {
+    return {
+      ok: true,
+      note: "It moved in Outlook; Chronos-V will show the new time after the next sync.",
+    };
+  }
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ */

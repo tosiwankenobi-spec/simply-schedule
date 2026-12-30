@@ -113,6 +113,7 @@ describe("AI daily caps (Free 30 / Plus 500), fail-closed", () => {
 describe("billing migration degrade proof", () => {
   it("plan reads Free when the subscription table is missing", async () => {
     const state = await getBillingState("user-1", {
+      hasGrant: async () => false,
       configured: false,
       readRow: async () => {
         throw new Error('relation "public.chronos_subscriptions" does not exist');
@@ -125,12 +126,14 @@ describe("billing migration degrade proof", () => {
 
   it("plan reads Free with no row, Plus only for an active row", async () => {
     const none = await getBillingState("user-1", {
+      hasGrant: async () => false,
       configured: true,
       readRow: async () => null,
     });
     expect(none.plan).toBe("free");
 
     const plus = await getBillingState("user-1", {
+      hasGrant: async () => false,
       configured: true,
       readRow: async () =>
         ({

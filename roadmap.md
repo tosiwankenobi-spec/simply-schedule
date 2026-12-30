@@ -8,6 +8,10 @@ rebuilding anything.
 
 - [x] Replace the value of the stored Stripe secret key. New value saved through the
       secure form; preview checkout opened successfully. No payment was submitted.
+- [x] Free owner Plus (grant list checked on the server) and Smart Scheduling
+      (conflicts, next-free-slot suggestions, one-tap move with Undo). Built and
+      checked in preview; not published. A move on a real Google Calendar or
+      Outlook event has not been tried against the live provider yet.
 
 ## 1. Per-user Microsoft Outlook sync — DONE
 

@@ -8,6 +8,13 @@
       "when": 1792091019469,
       "tag": "0000_delete_my_account",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798590230449,
+      "tag": "0001_chronos_plus_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -374,6 +374,25 @@ export type Database = {
         }
         Relationships: []
       }
+      chronos_plus_grants: {
+        Row: {
+          created_at: string
+          email: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       chronos_subscriptions: {
         Row: {
           billing_interval: string | null

@@ -52,7 +52,25 @@ type CalendarEvent = {
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
   updated?: string;
+  attendees?: Array<{ self?: boolean; responseStatus?: string }>;
 };
+
+/** True when the signed-in Google account declined this invitation. */
+export function googleEventDeclined(ev: {
+  attendees?: Array<{ self?: boolean; responseStatus?: string }>;
+}): boolean {
+  return (ev.attendees ?? []).some((a) => a.self === true && a.responseStatus === "declined");
+}
+
+function withResponseStatus(existing: unknown, declined: boolean) {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...(existing as Record<string, unknown>) }
+      : {};
+  if (declined) base["response_status"] = "declined";
+  else delete base["response_status"];
+  return Object.keys(base).length > 0 ? base : null;
+}
 
 export type SyncResult = {
   pulled: number;
@@ -507,7 +525,9 @@ async function applyRemoteEvent(
 ) {
   const { data: existing } = await supabase
     .from("appointments")
-    .select("id, updated_at, last_synced_at, title, household_id, household_visibility")
+    .select(
+      "id, updated_at, last_synced_at, title, household_id, household_visibility, source_metadata",
+    )
     .eq("user_id", userId)
     .eq("calendar_event_id", ev.id)
     .or("provider.is.null,provider.eq.google_calendar")
@@ -604,6 +624,8 @@ async function applyRemoteEvent(
     remote_updated_at: Number.isFinite(remoteUpdated)
       ? new Date(remoteUpdated).toISOString()
       : null,
+    // Smart Scheduling ignores invitations the person declined.
+    source_metadata: withResponseStatus(existing?.source_metadata, googleEventDeclined(ev)),
     ...(existing
       ? {
           household_id: existing.household_id,
@@ -803,6 +825,83 @@ async function push(
       });
     }
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Move one event (Smart Scheduling)                                   */
+/* ------------------------------------------------------------------ */
+
+export type ProviderMoveResult = { ok: true; note?: string } | { ok: false; message: string };
+
+/**
+ * Move one linked event in Google Calendar, then mirror the new time locally.
+ * Google is changed first: if Google refuses, the local copy is left exactly
+ * as it was so the app never shows a move that did not happen.
+ */
+export async function moveGoogleEventTime(
+  supabase: SupabaseClient,
+  userId: string,
+  row: { id: string; calendar_event_id: string; calendar_id: string | null },
+  startsAt: string,
+  endsAt: string,
+): Promise<ProviderMoveResult> {
+  let k: Keys;
+  try {
+    k = keys();
+  } catch {
+    return {
+      ok: false,
+      message: "Google Calendar isn't connected, so this event can't be moved there. Nothing changed.",
+    };
+  }
+  const cal = row.calendar_id ?? "primary";
+  let json: any = null;
+  try {
+    const res = await calFetch(
+      `/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(row.calendar_event_id)}`,
+      k,
+      { method: "PATCH", body: { start: { dateTime: startsAt }, end: { dateTime: endsAt } } },
+    );
+    if (res.status === 404 || res.status === 410) {
+      return {
+        ok: false,
+        message:
+          "That event no longer exists in Google Calendar. Nothing changed — sync to refresh your schedule.",
+      };
+    }
+    json = res.json;
+  } catch (e) {
+    const detail =
+      e instanceof CalendarApiError && e.status === 403
+        ? "Google Calendar didn't allow the change — the calendar may be read-only, or the event belongs to someone else."
+        : e instanceof CalendarApiError && e.status === 401
+          ? "Google Calendar needs to be reconnected before events can be moved."
+          : "Google Calendar couldn't be reached.";
+    await logEvent(supabase, userId, "error", "smart_reschedule", detail, { calendarId: cal });
+    return { ok: false, message: `${detail} Nothing changed.` };
+  }
+
+  const remoteUpdated = Date.parse(json?.updated ?? "");
+  const { error } = await supabase
+    .from("appointments")
+    .update({
+      starts_at: startsAt,
+      ends_at: endsAt,
+      calendar_etag: json?.etag ?? null,
+      last_synced_at: new Date().toISOString(),
+      ...(Number.isFinite(remoteUpdated)
+        ? { remote_updated_at: new Date(remoteUpdated).toISOString() }
+        : {}),
+    })
+    .eq("id", row.id)
+    .eq("user_id", userId);
+  if (error) {
+    return {
+      ok: true,
+      note: "It moved in Google Calendar; Chronos-V will show the new time after the next sync.",
+    };
+  }
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ */

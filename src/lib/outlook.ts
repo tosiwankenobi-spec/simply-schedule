@@ -57,6 +57,7 @@ export type GraphEvent = {
   start?: GraphDateTime;
   end?: GraphDateTime;
   location?: { displayName?: string | null } | null;
+  responseStatus?: { response?: string | null } | null;
   "@removed"?: { reason?: string };
 };
 
@@ -73,6 +74,8 @@ export type NormalizedOutlookEvent = {
   commitment_type: "fixed" | "flexible";
   changeKey: string | null;
   remote_updated_at: string | null;
+  /** The signed-in person declined this invitation in Outlook. */
+  declined: boolean;
 };
 
 /** Stable, provider-scoped identity for one Outlook event. */
@@ -221,6 +224,7 @@ export function normalizeGraphEvent(
     commitment_type: commitment,
     changeKey: ev.changeKey ?? null,
     remote_updated_at: ev.lastModifiedDateTime ?? null,
+    declined: (ev.responseStatus?.response ?? "").toLowerCase() === "declined",
   };
 }
 

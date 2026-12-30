@@ -227,6 +227,17 @@ function PricingPage() {
                 <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
                 Checking checkout availability…
               </p>
+            ) : isPlus && state?.complimentary ? (
+              <div
+                role="status"
+                className="mt-6 rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground"
+              >
+                <p className="font-medium">Plus is active on your account — free.</p>
+                <p className="mt-1 text-muted-foreground">
+                  This is a complimentary plan: there is no subscription, no card on file,
+                  and nothing will be charged.
+                </p>
+              </div>
             ) : isPlus ? (
               <div className="mt-6">
                 <p role="status" className="text-sm font-medium text-foreground">

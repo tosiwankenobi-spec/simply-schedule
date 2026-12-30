@@ -32,6 +32,7 @@ import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedPrivacyRouteImport } from './routes/_authenticated/privacy'
 import { Route as AuthenticatedRoutinesRouteImport } from './routes/_authenticated/routines'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedSmartSchedulingRouteImport } from './routes/_authenticated/smart-scheduling'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
 import { Route as AuthenticatedTomorrowRouteImport } from './routes/_authenticated/tomorrow'
@@ -174,6 +175,12 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSmartSchedulingRoute =
+  AuthenticatedSmartSchedulingRouteImport.update({
+    id: '/smart-scheduling',
+    path: '/smart-scheduling',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedTasksRoute = AuthenticatedTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -305,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof AuthenticatedPrivacyRoute
   '/routines': typeof AuthenticatedRoutinesRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/smart-scheduling': typeof AuthenticatedSmartSchedulingRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/today': typeof AuthenticatedTodayRoute
   '/tomorrow': typeof AuthenticatedTomorrowRoute
@@ -349,6 +357,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof AuthenticatedPrivacyRoute
   '/routines': typeof AuthenticatedRoutinesRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/smart-scheduling': typeof AuthenticatedSmartSchedulingRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/today': typeof AuthenticatedTodayRoute
   '/tomorrow': typeof AuthenticatedTomorrowRoute
@@ -395,6 +404,7 @@ export interface FileRoutesById {
   '/_authenticated/privacy': typeof AuthenticatedPrivacyRoute
   '/_authenticated/routines': typeof AuthenticatedRoutinesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/smart-scheduling': typeof AuthenticatedSmartSchedulingRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/today': typeof AuthenticatedTodayRoute
   '/_authenticated/tomorrow': typeof AuthenticatedTomorrowRoute
@@ -441,6 +451,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/routines'
     | '/settings'
+    | '/smart-scheduling'
     | '/tasks'
     | '/today'
     | '/tomorrow'
@@ -485,6 +496,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/routines'
     | '/settings'
+    | '/smart-scheduling'
     | '/tasks'
     | '/today'
     | '/tomorrow'
@@ -530,6 +542,7 @@ export interface FileRouteTypes {
     | '/_authenticated/privacy'
     | '/_authenticated/routines'
     | '/_authenticated/settings'
+    | '/_authenticated/smart-scheduling'
     | '/_authenticated/tasks'
     | '/_authenticated/today'
     | '/_authenticated/tomorrow'
@@ -736,6 +749,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/smart-scheduling': {
+      id: '/_authenticated/smart-scheduling'
+      path: '/smart-scheduling'
+      fullPath: '/smart-scheduling'
+      preLoaderRoute: typeof AuthenticatedSmartSchedulingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tasks': {
       id: '/_authenticated/tasks'
       path: '/tasks'
@@ -902,6 +922,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPrivacyRoute: typeof AuthenticatedPrivacyRoute
   AuthenticatedRoutinesRoute: typeof AuthenticatedRoutinesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedSmartSchedulingRoute: typeof AuthenticatedSmartSchedulingRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
   AuthenticatedTomorrowRoute: typeof AuthenticatedTomorrowRoute
@@ -927,6 +948,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPrivacyRoute: AuthenticatedPrivacyRoute,
   AuthenticatedRoutinesRoute: AuthenticatedRoutinesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedSmartSchedulingRoute: AuthenticatedSmartSchedulingRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedTodayRoute: AuthenticatedTodayRoute,
   AuthenticatedTomorrowRoute: AuthenticatedTomorrowRoute,

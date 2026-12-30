@@ -12,6 +12,7 @@ import {
 import { AllDayBadge, CommitmentBadge, SourceBadge } from "@/components/ScheduleBadges";
 import { Button } from "@/components/ui/button";
 import { SyncAlert } from "@/components/SyncAlert";
+import { ConflictBanner } from "@/components/SmartScheduling";
 import { NotificationBell } from "@/components/NotificationBell";
 import { TaskNudge } from "@/components/TaskNudge";
 import { NowRecommendation } from "@/components/NowRecommendation";
@@ -106,6 +107,7 @@ function TodayPage() {
         </header>
 
         <SyncAlert />
+        <ConflictBanner />
 
         {!isLoading &&
         !tasksLoading &&

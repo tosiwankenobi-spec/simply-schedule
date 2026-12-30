@@ -109,6 +109,12 @@ export async function createPlusCheckout(input: {
   email?: string | null;
   interval: BillingInterval;
 }): Promise<{ url: string }> {
+  // A free grant must never be sent to a paid checkout.
+  if (await hasComplimentaryPlus(input.userId)) {
+    throw new Error(
+      "Plus is already active on your account at no charge, so there is nothing to pay for.",
+    );
+  }
   const existing = await readSubscriptionRow(input.userId).catch(() => null);
   const session = await stripePost<{ url?: string }>(
     "checkout/sessions",
@@ -178,18 +184,106 @@ async function readSubscriptionRow(userId: string): Promise<SubscriptionRow | nu
   return data;
 }
 
+/* ------------------------------------------------------------------ */
+/* Complimentary Plus (chronos_plus_grants)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Free Plus is decided here, on the server, and nowhere else. The grant
+ * list lives in `chronos_plus_grants` (service-role only: no browser role
+ * can read or write it). A grant matches only the account's CONFIRMED
+ * sign-in email, read from the auth record with the service role rather
+ * than from anything the browser sends, so signing up with someone
+ * else's address without access to its inbox grants nothing.
+ */
+export type GrantIdentity = { email: string | null; emailConfirmed: boolean };
+
+export function normalizeGrantEmail(email: string | null | undefined): string | null {
+  const value = (email ?? "").trim().toLowerCase();
+  return value.length > 0 ? value : null;
+}
+
+export async function resolveComplimentaryPlus(
+  userId: string,
+  deps: {
+    readIdentity: (userId: string) => Promise<GrantIdentity | null>;
+    isGranted: (email: string) => Promise<boolean>;
+  },
+): Promise<boolean> {
+  const identity = await deps.readIdentity(userId);
+  if (!identity || !identity.emailConfirmed) return false;
+  const email = normalizeGrantEmail(identity.email);
+  if (!email) return false;
+  return deps.isGranted(email);
+}
+
+/** Fail-closed: any error means no free grant. */
+export async function hasComplimentaryPlus(userId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return await resolveComplimentaryPlus(userId, {
+      readIdentity: async (id) => {
+        const { data, error } = await supabaseAdmin.auth.admin.getUserById(id);
+        if (error || !data.user) return null;
+        return {
+          email: data.user.email ?? null,
+          emailConfirmed: Boolean(data.user.email_confirmed_at),
+        };
+      },
+      isGranted: async (email) => {
+        const { data, error } = await supabaseAdmin
+          .from("chronos_plus_grants")
+          .select("email")
+          .eq("email", email)
+          .maybeSingle();
+        if (error) throw new Error("Plus grant lookup failed");
+        return Boolean(data);
+      },
+    });
+  } catch (error) {
+    console.error("Complimentary Plus check unavailable; not granting", error);
+    return false;
+  }
+}
+
+function complimentaryState(configured: boolean): BillingState {
+  return {
+    plan: "plus",
+    status: "active",
+    interval: null,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: false,
+    complimentary: true,
+    checkoutConfigured: configured,
+  };
+}
+
 export async function getBillingState(
   userId: string,
   deps: {
     readRow?: (userId: string) => Promise<SubscriptionRow | null>;
     configured?: boolean;
+    /** Free-grant check; defaults to the real server-side lookup. */
+    hasGrant?: (userId: string) => Promise<boolean>;
   } = {},
 ): Promise<BillingState> {
   const configured = deps.configured ?? stripeConfigured();
+  const hasGrant = async () => {
+    try {
+      return await (deps.hasGrant ?? hasComplimentaryPlus)(userId);
+    } catch {
+      return false;
+    }
+  };
   try {
     const row = await (deps.readRow ?? readSubscriptionRow)(userId);
+    const status = ((row?.status || "none") as SubscriptionStatus);
+    // A paid subscription is reported as paid; the free grant only fills in
+    // when there is no active Stripe subscription.
+    if (planForSubscriptionStatus(status) !== "plus" && (await hasGrant())) {
+      return complimentaryState(configured);
+    }
     if (!row) return { ...FREE_BILLING_STATE, checkoutConfigured: configured };
-    const status = (row.status || "none") as SubscriptionStatus;
     return {
       plan: planForSubscriptionStatus(status),
       status,
@@ -199,12 +293,15 @@ export async function getBillingState(
           : null,
       currentPeriodEnd: row.current_period_end,
       cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+      complimentary: false,
       checkoutConfigured: configured,
     };
   } catch (error) {
-    // Table not migrated yet (or transient DB error): degrade to free
-    // rather than breaking the pricing page. Never grants Plus.
+    // Subscription table unavailable (or transient DB error): the free
+    // grant is still honoured; otherwise degrade to free rather than
+    // breaking the pricing page.
     console.error("Billing state unavailable, defaulting to free", error);
+    if (await hasGrant()) return complimentaryState(configured);
     return { ...FREE_BILLING_STATE, checkoutConfigured: configured };
   }
 }
