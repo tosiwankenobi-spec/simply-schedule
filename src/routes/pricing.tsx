@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   FREE_FEATURE_LIST,
   PLUS_FEATURE_LIST,
   PLUS_PRICES,
+  PLUS_TAX_NOTE,
   type BillingInterval,
   type BillingState,
 } from "@/lib/billing";
@@ -19,9 +20,14 @@ import {
 export const Route = createFileRoute("/pricing")({
   // SSR: plan content must render for crawlers / no-JS; auth + checkout
   // availability enhance on the client (window only touched in handlers).
-  validateSearch: (s: Record<string, unknown>): { checkout?: string } => ({
-    checkout: typeof s.checkout === "string" ? s.checkout : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { checkout?: string; plan?: BillingInterval } => {
+    const checkout = s["checkout"];
+    const plan = s["plan"];
+    return {
+      ...(typeof checkout === "string" ? { checkout } : {}),
+      ...(plan === "month" || plan === "year" ? { plan } : {}),
+    };
+  },
   component: PricingPage,
   head: () => ({
     meta: [
@@ -72,7 +78,8 @@ function FeatureList({ items }: { items: readonly string[] }) {
 }
 
 function PricingPage() {
-  const { checkout } = Route.useSearch();
+  const { checkout, plan } = Route.useSearch();
+  const resumed = useRef(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [state, setState] = useState<BillingState | null>(null);
@@ -112,8 +119,11 @@ function PricingPage() {
 
   async function startCheckout(interval: BillingInterval) {
     setError(null);
+    // Still checking who is signed in: do nothing rather than guess.
+    if (signedIn === null) return;
     if (!signedIn) {
-      window.location.href = "/auth?next=%2Fpricing";
+      // Sign in first, then come straight back and open this checkout.
+      window.location.href = `/auth?next=${encodeURIComponent(`/pricing?plan=${interval}`)}`;
       return;
     }
     setBusy(interval);
@@ -147,6 +157,16 @@ function PricingPage() {
   }
 
   const isPlus = state?.plan === "plus";
+
+  // Back from sign-in with a plan chosen: open that checkout once. Only
+  // after the server has said this account is not already on Plus.
+  useEffect(() => {
+    if (!plan || resumed.current) return;
+    if (signedIn !== true || configured !== true || !state || state.plan === "plus") return;
+    resumed.current = true;
+    void startCheckout(plan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, signedIn, configured, state]);
 
   return (
     <main id="main-content" tabIndex={-1} className="verolane-wash relative min-h-screen bg-background outline-none">
@@ -219,6 +239,7 @@ function PricingPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               or {PLUS_PRICES.year.label} / year (about two months free)
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">Billed in CAD, plus applicable tax.</p>
             <FeatureList items={PLUS_FEATURE_LIST} />
 
             {availabilityError ? (
@@ -293,7 +314,7 @@ function PricingPage() {
                     key={interval}
                     type="button"
                     onClick={() => startCheckout(interval)}
-                    disabled={busy !== null || configured === null}
+                    disabled={busy !== null || configured === null || signedIn === null}
                     className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-ink text-sm font-medium text-paper disabled:opacity-60"
                   >
                     {busy === interval ? (
@@ -323,7 +344,7 @@ function PricingPage() {
             >
               jeff@verolane.ca
             </a>{" "}
-            and we'll cancel it for you. Taxes may apply depending on where you live.
+            and we'll cancel it for you. {PLUS_TAX_NOTE}
           </p>
           <p>
             We never see or store your card number — Stripe handles payment. If a

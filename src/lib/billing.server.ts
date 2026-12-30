@@ -62,13 +62,71 @@ async function stripePost<T>(path: string, params: Record<string, string>): Prom
   return result;
 }
 
-/** Inline price_data checkout params — no dashboard Product/Price needed. */
+async function stripeGet<T>(path: string): Promise<T | null> {
+  try {
+    const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+      headers: { Authorization: `Bearer ${secretKey()}` },
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The two saved Stripe prices for Plus, found by lookup key so no price
+ * ID is hard-coded. A price is used only when it matches the amount,
+ * currency and interval shown on the pricing page.
+ */
+export const PLUS_PRICE_LOOKUP_KEYS: Record<BillingInterval, string> = {
+  month: "chronos_plus_monthly_cad",
+  year: "chronos_plus_yearly_cad",
+};
+
+type StripePriceLike = {
+  id?: string;
+  active?: boolean;
+  currency?: string;
+  unit_amount?: number;
+  recurring?: { interval?: string } | null;
+};
+
+export function matchingPlusPriceId(
+  interval: BillingInterval,
+  prices: readonly StripePriceLike[],
+): string | null {
+  const wanted = PLUS_PRICES[interval];
+  const match = prices.find(
+    (price) =>
+      price.active !== false &&
+      price.currency === wanted.currency &&
+      price.unit_amount === wanted.amountCents &&
+      price.recurring?.interval === interval,
+  );
+  return match?.id ?? null;
+}
+
+async function findPlusPriceId(interval: BillingInterval): Promise<string | null> {
+  const key = encodeURIComponent(PLUS_PRICE_LOOKUP_KEYS[interval]);
+  const list = await stripeGet<{ data?: StripePriceLike[] }>(
+    `prices?active=true&lookup_keys[]=${key}`,
+  );
+  return matchingPlusPriceId(interval, list?.data ?? []);
+}
+
+/**
+ * Checkout params. Uses the saved Stripe price when one is passed, and
+ * falls back to an inline price of the same amount so checkout still
+ * opens if the saved price is ever archived.
+ */
 export function plusCheckoutParams(input: {
   userId: string;
   email?: string | null;
   customerId?: string | null;
   interval: BillingInterval;
   origin?: string;
+  priceId?: string | null;
 }): Record<string, string> {
   const price = PLUS_PRICES[input.interval];
   const origin = input.origin ?? SITE_ORIGIN;
@@ -79,14 +137,19 @@ export function plusCheckoutParams(input: {
     // billing address Checkout collects.
     "automatic_tax[enabled]": "true",
     billing_address_collection: "required",
+    // Always charge in CAD: without this Stripe converts the price into the
+    // visitor's local currency, which would not match the pricing page.
+    "adaptive_pricing[enabled]": "false",
     "line_items[0][quantity]": "1",
-    "line_items[0][price_data][currency]": price.currency,
-    "line_items[0][price_data][unit_amount]": String(price.amountCents),
-    "line_items[0][price_data][tax_behavior]": "exclusive",
-    "line_items[0][price_data][recurring][interval]": input.interval,
-    "line_items[0][price_data][product_data][name]": PLUS_PRODUCT_NAME,
-    "line_items[0][price_data][product_data][description]":
-      "Unlimited connections, Smart Inbox, replanning, forecasting, household sharing, and booking links for Chronos-V.",
+    ...(input.priceId
+      ? { "line_items[0][price]": input.priceId }
+      : {
+          "line_items[0][price_data][currency]": price.currency,
+          "line_items[0][price_data][unit_amount]": String(price.amountCents),
+          "line_items[0][price_data][tax_behavior]": "exclusive",
+          "line_items[0][price_data][recurring][interval]": input.interval,
+          "line_items[0][price_data][product_data][name]": PLUS_PRODUCT_NAME,
+        }),
     success_url: `${origin}/pricing?checkout=success`,
     cancel_url: `${origin}/pricing?checkout=cancelled`,
     client_reference_id: input.userId,
@@ -116,9 +179,19 @@ export async function createPlusCheckout(input: {
     );
   }
   const existing = await readSubscriptionRow(input.userId).catch(() => null);
+  // Someone who already pays must manage that subscription, not buy a second.
+  if (existing && planForSubscriptionStatus(existing.status) === "plus") {
+    throw new Error(
+      "You already have Plus. Use \"Manage or cancel billing\" on the Pricing page to change it.",
+    );
+  }
   const session = await stripePost<{ url?: string }>(
     "checkout/sessions",
-    plusCheckoutParams({ ...input, customerId: existing?.stripe_customer_id ?? null }),
+    plusCheckoutParams({
+      ...input,
+      customerId: existing?.stripe_customer_id ?? null,
+      priceId: await findPlusPriceId(input.interval),
+    }),
   );
   if (!session.url) throw new Error("Checkout couldn't open. Please try again in a moment.");
   return { url: session.url };
@@ -483,13 +556,23 @@ type StripeEvent = {
   data?: {
     object?: StripeSubscriptionLike & {
       client_reference_id?: string;
-      subscription?: string;
+      subscription?: string | { id?: string } | null;
       payment_status?: string;
+      parent?: { subscription_details?: { subscription?: string | null } | null } | null;
     };
   };
 };
 
-async function upsertSubscription(input: {
+/** What the webhook needs from the outside world; replaced in tests. */
+export type StripeEventDeps = {
+  readRow?: (userId: string) => Promise<SubscriptionRow | null>;
+  userIdForCustomer?: (customerId: string) => Promise<string | null>;
+  /** Stripe's current copy of a subscription, or null when it can't be read. */
+  fetchSubscription?: (subscriptionId: string) => Promise<StripeSubscriptionLike | null>;
+  upsert?: (input: SubscriptionUpsert) => Promise<void>;
+};
+
+type SubscriptionUpsert = {
   userId: string;
   status: string;
   customerId?: string | null;
@@ -497,7 +580,14 @@ async function upsertSubscription(input: {
   interval?: string | null;
   currentPeriodEnd?: number | null;
   cancelAtPeriodEnd?: boolean;
-}): Promise<void> {
+};
+
+async function fetchStripeSubscription(id: string): Promise<StripeSubscriptionLike | null> {
+  if (!/^sub_[A-Za-z0-9]+$/.test(id)) return null;
+  return stripeGet<StripeSubscriptionLike>(`subscriptions/${id}`);
+}
+
+async function upsertSubscription(input: SubscriptionUpsert): Promise<void> {
   const admin = await adminClient();
   // Merge with the existing row so partial events (checkout completed,
   // invoice.payment_failed) don't wipe interval / period details that a
@@ -556,64 +646,102 @@ async function userIdForCustomer(customerId: string): Promise<string | null> {
  * Apply one verified Stripe event to plan state. Returns a short
  * outcome string for logging. Throws on sync failure so the webhook
  * route returns 500 and Stripe retries.
+ *
+ * Safe to receive twice or out of order: every event is only a hint to
+ * look at the subscription, and the state written is Stripe's CURRENT
+ * copy of that subscription (the event's own copy is used only when
+ * Stripe can't be read). The row is keyed by user, found from the
+ * user_id Chronos-V put in the metadata at checkout, or from the saved
+ * Stripe customer. Owner accounts are never touched by removal: their
+ * free Plus is decided in getBillingState, which ignores a subscription
+ * that isn't active.
  */
-export async function applyStripeEvent(event: StripeEvent): Promise<string> {
+export async function applyStripeEvent(
+  event: StripeEvent,
+  deps: StripeEventDeps = {},
+): Promise<string> {
+  const type = event.type ?? "unknown";
+  const handled = [
+    "checkout.session.completed",
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+    "customer.subscription.paused",
+    "customer.subscription.resumed",
+    "invoice.payment_failed",
+    "invoice.paid",
+  ];
+  if (!handled.includes(type)) return `${type}: ignored`;
+
+  const readRow = deps.readRow ?? ((id: string) => readSubscriptionRow(id).catch(() => null));
+  const findUser = deps.userIdForCustomer ?? userIdForCustomer;
+  const fetchSub = deps.fetchSubscription ?? fetchStripeSubscription;
+  const upsert = deps.upsert ?? upsertSubscription;
+
   const object = event.data?.object ?? {};
-  switch (event.type) {
-    case "checkout.session.completed": {
-      const userId = object.metadata?.["user_id"] ?? object.client_reference_id;
-      if (!userId) return "checkout.session.completed: no user_id, ignored";
-      if (object.payment_status && object.payment_status !== "paid" && object.payment_status !== "no_payment_required") {
-        return "checkout.session.completed: unpaid, ignored";
-      }
-      await upsertSubscription({
-        userId,
-        status: "active",
-        customerId: typeof object.customer === "string" ? object.customer : null,
-        subscriptionId: typeof object.subscription === "string" ? object.subscription : null,
-      });
-      return "checkout.session.completed: plus active";
-    }
-    case "customer.subscription.created":
-    case "customer.subscription.updated":
-    case "customer.subscription.deleted": {
-      const customerId = typeof object.customer === "string" ? object.customer : null;
-      const userId =
-        object.metadata?.["user_id"] ??
-        (customerId ? await userIdForCustomer(customerId) : null);
-      if (!userId) return `${event.type}: no user_id, ignored`;
-      const item = object.items?.data?.[0];
-      const status =
-        event.type === "customer.subscription.deleted"
-          ? "canceled"
-          : (object.status ?? "none");
-      await upsertSubscription({
-        userId,
-        status,
-        customerId,
-        subscriptionId: object.id ?? null,
-        interval: item?.price?.recurring?.interval ?? null,
-        currentPeriodEnd: item?.current_period_end ?? object.current_period_end ?? null,
-        cancelAtPeriodEnd: object.cancel_at_period_end,
-      });
-      return `${event.type}: plan=${planForSubscriptionStatus(status)}`;
-    }
-    case "invoice.payment_failed": {
-      const customerId = typeof object.customer === "string" ? object.customer : null;
-      const userId = customerId ? await userIdForCustomer(customerId) : null;
-      if (!userId) return "invoice.payment_failed: unknown customer, ignored";
-      // Keep Plus during Stripe's retry window; subscription.updated /
-      // deleted events make the final call.
-      await upsertSubscription({
-        userId,
-        status: "past_due",
-        customerId,
-        subscriptionId:
-          typeof object.subscription === "string" ? object.subscription : null,
-      });
-      return "invoice.payment_failed: past_due (grace)";
-    }
-    default:
-      return `${event.type ?? "unknown"}: ignored`;
+  const isSubscriptionEvent = type.startsWith("customer.subscription.");
+  const customerId = typeof object.customer === "string" ? object.customer : null;
+
+  let subscriptionId: string | null = null;
+  if (isSubscriptionEvent) subscriptionId = object.id ?? null;
+  else if (typeof object.subscription === "string") subscriptionId = object.subscription;
+  else if (object.subscription && typeof object.subscription.id === "string") {
+    subscriptionId = object.subscription.id;
+  } else if (typeof object.parent?.subscription_details?.subscription === "string") {
+    subscriptionId = object.parent.subscription_details.subscription;
   }
+
+  if (type === "checkout.session.completed") {
+    const paid =
+      !object.payment_status ||
+      object.payment_status === "paid" ||
+      object.payment_status === "no_payment_required";
+    if (!paid) return `${type}: unpaid, ignored`;
+  }
+
+  const live = subscriptionId ? await fetchSub(subscriptionId) : null;
+  const fromEvent: StripeSubscriptionLike | null = isSubscriptionEvent ? object : null;
+  const subscription = live ?? fromEvent;
+
+  const userId =
+    object.metadata?.["user_id"] ??
+    (type === "checkout.session.completed" ? object.client_reference_id : undefined) ??
+    subscription?.metadata?.["user_id"] ??
+    (customerId ? await findUser(customerId) : null);
+  if (!userId) return `${type}: no matching user, ignored`;
+
+  let status: string;
+  if (subscription?.status) {
+    // A deleted subscription is over even if an old copy still says active.
+    status =
+      type === "customer.subscription.deleted" && !live ? "canceled" : subscription.status;
+  } else if (type === "checkout.session.completed") status = "active";
+  else if (type === "invoice.payment_failed") status = "past_due";
+  else return `${type}: subscription unreadable, ignored`;
+
+  // An old, ended subscription must not switch off a newer one that is paid.
+  const existing = await readRow(userId);
+  if (
+    planForSubscriptionStatus(status) !== "plus" &&
+    existing?.stripe_subscription_id &&
+    subscriptionId &&
+    existing.stripe_subscription_id !== subscriptionId &&
+    planForSubscriptionStatus(existing.status) === "plus"
+  ) {
+    return `${type}: older subscription, ignored`;
+  }
+
+  const item = subscription?.items?.data?.[0];
+  await upsert({
+    userId,
+    status,
+    customerId: customerId ?? (typeof subscription?.customer === "string" ? subscription.customer : null),
+    subscriptionId,
+    interval: item?.price?.recurring?.interval ?? null,
+    currentPeriodEnd: item?.current_period_end ?? subscription?.current_period_end ?? null,
+    ...(typeof subscription?.cancel_at_period_end === "boolean"
+      ? { cancelAtPeriodEnd: subscription.cancel_at_period_end }
+      : {}),
+  });
+  return `${type}: status=${status} plan=${planForSubscriptionStatus(status)}`;
 }

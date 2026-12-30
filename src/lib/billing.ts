@@ -24,6 +24,10 @@ export const PLUS_PRICES: Record<
 
 export const PLUS_PRODUCT_NAME = "Chronos-V Plus";
 
+/** Shown wherever a Plus price is shown; checkout adds tax automatically. */
+export const PLUS_TAX_NOTE =
+  "Prices are in Canadian dollars (CAD) and do not include tax. Sales tax (GST/HST/PST) is calculated and added at checkout from your billing address.";
+
 /** Features that require Plus. Everything not listed here is free. */
 export const PLUS_FEATURES = [
   "unlimited_connections",

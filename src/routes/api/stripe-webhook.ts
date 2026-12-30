@@ -7,7 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
  *   Endpoint: https://verolane.online/api/stripe-webhook
  *   Events: checkout.session.completed,
  *           customer.subscription.created / updated / deleted,
- *           invoice.payment_failed
+ *           invoice.payment_failed, invoice.paid
  *   Signing secret -> Lovable secret STRIPE_WEBHOOK_SECRET (name only).
  *
  * Until that secret exists this route returns 503 and Stripe retries
