@@ -29,6 +29,16 @@ export function isReadOnlyCalendarMessage(msg: string): boolean {
 }
 
 /**
+ * Google answers "too many requests" with 403 as well as 429 ("Quota
+ * exceeded", "rateLimitExceeded"). That is temporary: it must be retried,
+ * never shown as "reconnect needed" — reconnecting cannot fix it, and the
+ * reconnect state pauses automatic retries.
+ */
+export function isRateLimitMessage(msg: string): boolean {
+  return /quota exceeded|rate[- ]?limit|too many requests|limiting how often/i.test(msg);
+}
+
+/**
  * The error the banner should show, if any. A per-calendar state error is
  * current by construction (a successful pull clears it). A log error only
  * counts when it happened after the last successful sync; anything older
@@ -66,7 +76,11 @@ export function deriveNeedsReauth(input: {
 }): boolean {
   if (!input.connected) return input.everConnected;
   if (!input.lastError) return false;
-  return AUTH_HINT.test(input.lastError) && !isReadOnlyCalendarMessage(input.lastError);
+  return (
+    AUTH_HINT.test(input.lastError) &&
+    !isReadOnlyCalendarMessage(input.lastError) &&
+    !isRateLimitMessage(input.lastError)
+  );
 }
 
 export type SyncStatePatch = {

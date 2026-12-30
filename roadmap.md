@@ -13,12 +13,18 @@ rebuilding anything.
       checked in preview; not published. A move on a real Google Calendar or
       Outlook event has not been tried against the live provider yet.
 
-- [ ] Batch 2: public landing page at /, sync status + automatic retry + reconnect,
-      booking polish (guest time zone, reminder emails, no-show follow-up),
-      getting-started checklist. Verify in preview; do not publish.
-- [ ] Shared Google link limited to the owner accounts (it was copying the owner's
-      calendar into other accounts). Jeff approved deleting the copies already in
-      non-owner accounts: delete only Google-synced copies, report the count.
+- [x] Batch 2 (built and checked in preview, not published): public landing page at /,
+      sync status + automatic retry with backoff + reconnect, booking polish (guest
+      time zone, guest reminder emails, no-show follow-up), getting-started checklist.
+      Not yet done against live services: a real reminder or no-show email send, and
+      a real Outlook reconnect. Reminder emails start only after publishing.
+- [x] Shared Google link limited to the owner accounts; the 407 copies in 17 other
+      accounts were deleted with Jeff's approval.
+- [ ] Open: the /pricing page still lists Plus benefits that the app does not
+      enforce (only the daily AI limit differs). Waiting on Jeff: rewrite the list,
+      or build the limits.
+- [ ] Open: other people cannot connect their own Google Calendar yet (needs a
+      per-person Google connection). Waiting on Jeff's go-ahead.
 
 ## 1. Per-user Microsoft Outlook sync — DONE
 

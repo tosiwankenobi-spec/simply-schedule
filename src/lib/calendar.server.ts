@@ -12,6 +12,7 @@ import {
   isReadOnlyCalendarMessage,
   resolveSyncLastError,
   type SyncStatePatch,
+  isRateLimitMessage,
 } from "./sync-status";
 
 export { isReadOnlyCalendarMessage };
@@ -218,7 +219,8 @@ async function calFetch(
       const msg = json?.error?.message ?? text.slice(0, 200) ?? res.statusText;
       lastReason = `${res.status} ${msg}`;
 
-      if (!isRetryableStatus(res.status) || attempt === MAX_ATTEMPTS) {
+      const rateLimited = res.status === 403 && isRateLimitMessage(String(msg));
+      if ((!isRetryableStatus(res.status) && !rateLimited) || attempt === MAX_ATTEMPTS) {
         throw new CalendarApiError(res.status, describeStatus(res.status, msg));
       }
     } catch (err) {
@@ -241,6 +243,8 @@ async function calFetch(
 function describeStatus(status: number, msg: string) {
   if (status === 403 && isReadOnlyCalendarMessage(msg))
     return "That Google calendar is read-only, so the change stayed in Chronos-V only.";
+  if (status === 403 && isRateLimitMessage(msg))
+    return "Google is limiting how often calendars can be checked right now. Chronos-V will try again automatically.";
   if (status === 401 || status === 403)
     return `Google denied the request (${status}). Reconnect Google Calendar or check the granted permissions. ${msg}`;
   if (status === 429)

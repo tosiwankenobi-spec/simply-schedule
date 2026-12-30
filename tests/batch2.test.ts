@@ -17,6 +17,7 @@ import { dayKeyInZone, formatWhenInZone, isValidTimeZone } from "../src/lib/book
 import { resolveOnboarding } from "../src/lib/onboarding";
 import { resolveSharedGoogleAccess } from "../src/lib/shared-google.server";
 import { deriveSyncCentreRows } from "../src/lib/sync-centre";
+import { deriveNeedsReauth, isRateLimitMessage } from "../src/lib/sync-status";
 
 const NOW = Date.parse("2026-12-30T12:00:00.000Z");
 const MIN = 60_000;
@@ -322,5 +323,22 @@ describe("shared Google link is owner-only", () => {
       email: { gmailConnected: false, outlookConnected: false, lastScanAt: null, lastError: null },
     });
     expect(rows[0]).toMatchObject({ id: "google", state: "unavailable" });
+  });
+});
+
+describe("Google rate limits are temporary, not a reconnect", () => {
+  const quota =
+    "Google denied the request (403). Reconnect Google Calendar or check the granted permissions. Quota exceeded for quota metric 'Queries' and limit 'Queries per minute'";
+  it("recognises a quota error, including ones recorded before this fix", () => {
+    expect(isRateLimitMessage(quota)).toBe(true);
+    expect(isRateLimitMessage("Google denied the request (401). invalid_grant")).toBe(false);
+  });
+  it("does not ask the user to reconnect for a quota error", () => {
+    expect(deriveNeedsReauth({ connected: true, everConnected: true, lastError: quota })).toBe(false);
+  });
+  it("still asks to reconnect when Google really rejected the connection", () => {
+    expect(
+      deriveNeedsReauth({ connected: true, everConnected: true, lastError: "Google denied the request (401)." }),
+    ).toBe(true);
   });
 });
