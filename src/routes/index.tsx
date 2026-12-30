@@ -22,22 +22,26 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with booking links, focus sessions and reminders. Free to start; Plus is CA$9.99 a month.",
+          "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with focus sessions, reminders and Outlook calendar sync. Free to start; Plus is CA$9.99 a month or CA$79 a year.",
       },
       { property: "og:title", content: "Chronos-V — Your schedule, synthesized" },
       {
         property: "og:description",
         content:
-          "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with booking links, focus sessions and reminders. Free to start; Plus is CA$9.99 a month.",
+          "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with focus sessions, reminders and Outlook calendar sync. Free to start; Plus is CA$9.99 a month or CA$79 a year.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://verolane.online/" },
-      { property: "og:image", content: "https://verolane.online/og-image.svg" },
+      { property: "og:image", content: "https://verolane.online/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Chronos-V — your schedule, synthesized" },
+      { property: "og:site_name", content: "Chronos-V" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Chronos-V — Your schedule, synthesized" },
-      { name: "twitter:description", content: "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with booking links, focus sessions and reminders. Free to start; Plus is CA$9.99 a month." },
-      { name: "twitter:image", content: "https://verolane.online/og-image.svg" },
+      { name: "twitter:description", content: "Chronos-V is a day planner that spots scheduling conflicts and fixes them in one tap, with focus sessions, reminders and Outlook calendar sync. Free to start; Plus is CA$9.99 a month or CA$79 a year." },
+      { name: "twitter:image", content: "https://verolane.online/og-image.png" },
+      { name: "twitter:image:alt", content: "Chronos-V — your schedule, synthesized" },
     ],
     links: [{ rel: "canonical", href: "https://verolane.online/" }],
   }),
@@ -47,12 +51,12 @@ const FEATURES = [
   {
     icon: Sparkles,
     title: "Smart scheduling",
-    body: "Chronos-V lists every overlap in the next 14 days and suggests the next free times inside your working hours. One tap moves the event, and Undo puts it back.",
+    body: "Chronos-V lists every overlap in the next 7 days (14 on Plus) and suggests the next free times inside your working hours. One tap moves the event, and Undo puts it back.",
   },
   {
     icon: CalendarClock,
-    title: "Private booking links",
-    body: "Share a link and people pick a free time, shown in their own time zone. They see only free slots, never your event titles. Guests get reminder emails before the meeting.",
+    title: "Private booking links (Plus)",
+    body: "Share a link and people pick a free time, shown in their own time zone. They see only free slots, never your event titles. Guests get a confirmation email and reminders before the meeting.",
   },
   {
     icon: Crosshair,
@@ -67,17 +71,28 @@ const FEATURES = [
   {
     icon: CalendarRange,
     title: "Connected calendars",
-    body: "Connect your Microsoft Outlook calendar for two-way sync, or import a calendar file. A status indicator shows when each calendar last synced.",
+    body: "Connect your Microsoft Outlook calendar for two-way sync, or import a calendar file. Free includes one connected calendar; Plus has no limit. A status indicator shows when each calendar last synced.",
   },
 ] as const;
 
 const INCLUDED = [
-  "Smart scheduling and conflict fixes",
-  "Private booking links with guest reminders",
+  "Daily plan, capture and task list",
+  "Smart scheduling: conflicts checked 7 days ahead",
   "Focus sessions",
   "Push notifications and reminders",
-  "Outlook calendar sync and calendar file import",
+  "One connected calendar, plus calendar file import",
   "Export, delete and disconnect — always free",
+] as const;
+
+const PLUS_INCLUDED = [
+  "Everything in Free",
+  "Private booking links with guest confirmation and reminders",
+  "Unlimited connected calendars",
+  "Smart scheduling: conflicts checked 14 days ahead",
+  "Deadline and capacity forecasting",
+  "Smart Inbox: appointment suggestions from your Outlook email",
+  "Replanning that learns from your decisions",
+  "Household sharing",
 ] as const;
 
 function LandingPage() {
@@ -199,8 +214,8 @@ function LandingPage() {
             Pricing, in Canadian dollars
           </h2>
           <p className="mt-3 max-w-[640px] text-[15px] leading-7 text-muted-foreground">
-            Every feature on this page is in the free plan. Plus raises the daily limit on AI
-            actions for people who lean on Chronos-V all day.
+            The free plan covers everyday planning. Plus adds booking links, forecasting, Smart
+            Inbox, household sharing, more calendars and a higher daily limit on AI actions.
           </p>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             <div className="rounded-2xl border border-border bg-card p-6">
@@ -228,9 +243,11 @@ function LandingPage() {
               </p>
               <p className="mt-1 text-sm text-paper/70">or {PLUS_PRICES.year.label} / year</p>
               <ul className="mt-5 space-y-2.5 text-sm">
-                <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5">
-                  <Check className="mt-0.5 h-4 w-4 text-leaf" aria-hidden /> Everything in Free
-                </li>
+                {PLUS_INCLUDED.map((item) => (
+                  <li key={item} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 text-leaf" aria-hidden /> {item}
+                  </li>
+                ))}
                 <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 text-leaf" aria-hidden /> Up to{" "}
                   {AI_DAILY_CAPS.plus} AI actions a day, instead of {AI_DAILY_CAPS.free}

@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from:
   const chain = { upsert: async (row: any) => { state.rows.set(row.user_id + ":" + row.connector_id, row); return { error: null }; }, select: () => chain, eq: (key: string, value: string) => { filters[key] = value; return chain; }, maybeSingle: async () => ({ data: state.rows.get(filters.user_id + ":" + filters.connector_id) ?? null, error: null }) };
   return chain;
 } } }));
+vi.mock("../src/lib/plus-gate.server", () => ({ assertCalendarConnectionAllowed: async () => undefined }));
 vi.mock("../src/lib/outlook.server", () => ({ refreshAccountLabel: async () => null, discoverCalendars: async () => [] }));
 import { startOutlookConnect, completeOutlookConnect } from "../src/lib/outlook.functions";
 import { getConnectionKeyForUser } from "../src/server/appUserConnections.server";

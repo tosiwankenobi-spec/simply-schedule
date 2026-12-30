@@ -48,6 +48,8 @@ export const getCapacityForecast = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => inputSchema.parse(i))
   .handler(async ({ data, context }): Promise<CapacityForecast> => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "forecasting");
     const [tasksServer, notificationsServer, travelIntelligence] = await Promise.all([
       import("./tasks.server"),
       import("./notifications.server"),

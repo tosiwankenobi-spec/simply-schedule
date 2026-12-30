@@ -24,7 +24,7 @@ export async function saveConnectionKeyForUser(
     },
     { onConflict: "user_id,connector_id" },
   );
-  if (error) throw new Error("Could not save the Microsoft connection.");
+  if (error) throw new Error("Could not save the connection. Please try again.");
 }
 
 export async function getConnectionKeyForUser(
@@ -38,7 +38,7 @@ export async function getConnectionKeyForUser(
     .eq("user_id", userId)
     .eq("connector_id", connectorId)
     .maybeSingle();
-  if (error) throw new Error("Could not read the Microsoft connection.");
+  if (error) throw new Error("Could not read the stored connection.");
   if (!data) return null;
   try {
     return decryptConnectionKey(data.connection_key_ciphertext);

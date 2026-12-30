@@ -29,20 +29,30 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Chronos-V is free for one calendar and a daily plan. Chronos-V Plus (CA$9.99/month or CA$79/year) adds unlimited connections, Smart Inbox, replanning, forecasting, household sharing, and booking links.",
+          "Chronos-V pricing in Canadian dollars: Free for everyday planning with one connected calendar, or Plus at CA$9.99/month or CA$79/year for booking links, forecasting, Smart Inbox, household sharing and unlimited calendars.",
       },
       { property: "og:title", content: "Pricing · Chronos-V" },
       {
         property: "og:description",
-        content: "Free daily planning, or Plus for your whole life, synthesized.",
+        content:
+          "Free for everyday planning. Plus is CA$9.99/month or CA$79/year for booking links, forecasting, Smart Inbox and unlimited calendars.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://verolane.online/pricing" },
-      { property: "og:image", content: "https://verolane.online/og-image.svg" },
+      { property: "og:image", content: "https://verolane.online/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "Chronos-V — your schedule, synthesized" },
+      { property: "og:site_name", content: "Chronos-V" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Pricing · Chronos-V" },
-      { name: "twitter:image", content: "https://verolane.online/og-image.svg" },
+      {
+        name: "twitter:description",
+        content:
+          "Free for everyday planning. Plus is CA$9.99/month or CA$79/year for booking links, forecasting, Smart Inbox and unlimited calendars.",
+      },
+      { name: "twitter:image:alt", content: "Chronos-V — your schedule, synthesized" },
+      { name: "twitter:image", content: "https://verolane.online/og-image.png" },
     ],
     links: [{ rel: "canonical", href: "https://verolane.online/pricing" }],
   }),
@@ -155,7 +165,7 @@ function PricingPage() {
         <p className="mt-3 max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">
           Start free. Upgrade to Plus when Chronos-V is planning your whole life, not
           just one calendar. Exporting your data, deleting your account, and
-          disconnecting Google or Microsoft are free on every plan — always.
+          disconnecting a calendar are free on every plan — always.
         </p>
 
         {checkout === "success" ? (

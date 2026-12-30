@@ -8,6 +8,8 @@ export type OnboardingFacts = {
   calendarConnected: boolean;
   workingHoursSet: boolean;
   bookingLinkCreated: boolean;
+  /** False on the Free plan, where booking links are not included. */
+  bookingLinksIncluded?: boolean;
 };
 
 export type OnboardingRecord = {
@@ -38,7 +40,7 @@ export type OnboardingView = {
 };
 
 export function buildOnboardingItems(facts: OnboardingFacts): OnboardingItem[] {
-  return [
+  const items: OnboardingItem[] = [
     {
       id: "calendar",
       title: "Connect a calendar",
@@ -61,6 +63,9 @@ export function buildOnboardingItems(facts: OnboardingFacts): OnboardingItem[] {
       done: facts.bookingLinkCreated,
     },
   ];
+  return facts.bookingLinksIncluded === false
+    ? items.filter((item) => item.id !== "booking")
+    : items;
 }
 
 export function resolveOnboarding(facts: OnboardingFacts, record: OnboardingRecord): OnboardingView {

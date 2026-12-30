@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlusPrompt, usePlan } from "@/components/PlusGate";
 import { format } from "date-fns";
 import { CalendarClock, Copy, Link2, MailCheck, Trash2, UserX } from "lucide-react";
 import { toast } from "sonner";
@@ -36,6 +37,7 @@ import { zoneLabel } from "@/lib/booking-time";
  */
 export function BookingLinksCard() {
   const qc = useQueryClient();
+  const plan = usePlan();
   const [title, setTitle] = useState("Book a call with me");
   const [duration, setDuration] = useState("30");
   const [freshLink, setFreshLink] = useState<string | null>(null);
@@ -86,7 +88,11 @@ export function BookingLinksCard() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2">
+      {plan.isFree ? (
+        <PlusPrompt feature="booking_links" compact />
+      ) : null}
+
+      <div className={plan.isFree ? "hidden" : "flex flex-wrap items-end gap-2"}>
         <div className="min-w-52 flex-1 space-y-1.5">
           <Label htmlFor="booking-title">Link title</Label>
           <Input

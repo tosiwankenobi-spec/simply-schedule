@@ -41,7 +41,7 @@ describe("polish audit P1/P2", () => {
 
   it("og/twitter use the self-hosted image; icons are committed files", () => {
     const root = read("src/routes/__root.tsx");
-    expect(root).toContain("https://verolane.online/og-image.svg");
+    expect(root).toContain("https://verolane.online/og-image.png");
     expect(root).toContain("twitter:image");
     expect(read("public/og-image.svg")).toContain("<svg");
     expect(read("public/favicon.svg")).toContain("<svg");

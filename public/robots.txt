@@ -1,5 +1,9 @@
 User-agent: *
-Allow: /
+Allow: /$
+Allow: /pricing
+Allow: /support
+Allow: /privacy-policy
+Allow: /terms
 Disallow: /auth
 Disallow: /app
 Disallow: /today
@@ -12,7 +16,10 @@ Disallow: /routines
 Disallow: /household
 Disallow: /weekly-reset
 Disallow: /settings
-Disallow: /privacy
+Disallow: /smart-scheduling
+Disallow: /notification-action
+Disallow: /privacy$
+Disallow: /privacy?
 Disallow: /capture
 Disallow: /welcome
 Disallow: /calendar-import
@@ -20,5 +27,7 @@ Disallow: /setup/
 Disallow: /book/
 Disallow: /api/
 Disallow: /oauth/
+Disallow: /lovable/
+Disallow: /mcp
 
 Sitemap: https://verolane.online/sitemap.xml

@@ -88,6 +88,8 @@ export const scanGmailInbox = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }): Promise<SmartInboxScanResult> => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "smart_inbox");
     const { scanSmartInbox } = await import("./gmail-inbox.server");
     return scanSmartInbox(context.supabase as never, context.userId, data.tzOffsetMin);
   });
@@ -96,6 +98,8 @@ export const acceptGmailCandidate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(candidateSchema)
   .handler(async ({ data, context }): Promise<SmartInboxAcceptResult> => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "smart_inbox");
     const { acceptSmartInboxCandidate } = await import("./gmail-inbox.server");
     return acceptSmartInboxCandidate(
       context.supabase as never,

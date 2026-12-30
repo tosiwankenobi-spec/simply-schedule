@@ -24,6 +24,7 @@ import { PlanItemWhy } from "@/components/PlanItemWhy";
 import { SampleDayPreview } from "@/components/SampleDayPreview";
 import { PlanHistory } from "@/components/PlanHistory";
 import { CapacityForecast } from "@/components/CapacityForecast";
+import { PlusGate } from "@/components/PlusGate";
 import { TravelGuidanceCard } from "@/components/TravelGuidance";
 import { MorningPlanner } from "@/components/MorningPlanner";
 import { QuickCapture } from "@/components/QuickCapture";
@@ -318,7 +319,9 @@ function TodayPage() {
             </section>
 
             <div className="mt-8">
-              <CapacityForecast />
+              <PlusGate feature="forecasting" compact>
+                <CapacityForecast />
+              </PlusGate>
             </div>
 
             <OverdueSection items={overdue} />

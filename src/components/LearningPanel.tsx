@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlusPrompt } from "@/components/PlusGate";
+import { isPlusRequiredMessage } from "@/lib/billing";
 import { format } from "date-fns";
 import { Brain, Check, Info, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -50,7 +52,12 @@ export function LearningPanel({ compact = false }: { compact?: boolean }) {
       toast.success(res.enabled ? "Learning is on" : "Learning is off");
       await invalidate();
     },
-    onError: () => toast.error("That setting could not be saved."),
+    onError: (error) =>
+      toast.error(
+        error instanceof Error && isPlusRequiredMessage(error.message)
+          ? error.message
+          : "That setting could not be saved.",
+      ),
   });
 
   const accept = useMutation({
@@ -107,6 +114,9 @@ export function LearningPanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <SectionShell compact={compact}>
+      {data.plusRequired ? (
+        <PlusPrompt feature="replan_learning" compact className="mb-5" />
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-ink">
@@ -126,7 +136,7 @@ export function LearningPanel({ compact = false }: { compact?: boolean }) {
           </Badge>
           <Switch
             checked={data.enabled}
-            disabled={toggle.isPending}
+            disabled={toggle.isPending || (data.plusRequired && !data.enabled)}
             onCheckedChange={(next) => toggle.mutate(next)}
             aria-label="Learn from my scheduling choices"
           />

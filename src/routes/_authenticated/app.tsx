@@ -39,6 +39,7 @@ import {
 import { DailyBriefing } from "@/components/DailyBriefing";
 import { DayReplanner } from "@/components/DayReplanner";
 import { CapacityForecast } from "@/components/CapacityForecast";
+import { PlusGate } from "@/components/PlusGate";
 import { WeekGrid } from "@/components/WeekGrid";
 import { useScheduleEvents } from "@/lib/schedule-hub";
 import { SyncAlert } from "@/components/SyncAlert";
@@ -210,7 +211,9 @@ function AppPage() {
         <DayReplanner />
 
         <div className="mt-4">
-          <CapacityForecast />
+          <PlusGate feature="forecasting" compact>
+            <CapacityForecast />
+          </PlusGate>
         </div>
 
         <p className="mt-2 text-xs text-muted-foreground">

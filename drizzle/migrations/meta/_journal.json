@@ -22,6 +22,13 @@
       "when": 1798591248931,
       "tag": "0002_batch2_bookings_onboarding_shared_google",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798644003886,
+      "tag": "0003_batch3_booking_slug_confirmation",
+      "breakpoints": true
     }
   ]
 }

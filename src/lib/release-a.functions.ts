@@ -9,6 +9,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import {
   generateBookingSlots,
+  isBookingSlug,
   isPlausibleBookingToken,
   normalizeBookingConfig,
   slotIsFree,
@@ -254,6 +255,8 @@ export const createBookingLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => bookingCreateSchema.parse(i))
   .handler(async ({ data, context }) => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "booking_links");
     const config = normalizeBookingConfig(data);
     const token = newToken();
     const { data: created, error } = await table(context.supabase, "booking_links")
@@ -282,6 +285,11 @@ export const setBookingLinkEnabled = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), enabled: z.boolean() }).parse(i),
   )
   .handler(async ({ data, context }) => {
+    // Switching a link off is always allowed; switching one on needs Plus.
+    if (data.enabled) {
+      const { requirePlus } = await import("./plus-gate.server");
+      await requirePlus(context.userId, "booking_links");
+    }
     const { error } = await table(context.supabase, "booking_links")
       .update({ enabled: data.enabled })
       .eq("id", data.id)
@@ -312,16 +320,32 @@ type LinkRow = {
 };
 
 async function loadPublicLink(token: string): Promise<LinkRow | null> {
-  if (!isPlausibleBookingToken(token)) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const tokenHash = await hashToken(token);
   const linkColumns =
     "id,user_id,title,duration_min,buffer_min,days_ahead,work_start_min,work_end_min,tz_offset_min,enabled,expires_at";
-  let { data } = await table(supabaseAdmin, "booking_links")
-    .select(linkColumns)
-    .eq("token_hash", tokenHash)
-    .maybeSingle();
-  if (!data) {
+  let data: Record<string, unknown> | null = null;
+  let tokenHash: string | null = null;
+  if (isBookingSlug(token)) {
+    // A short address (for example /book/jeff). Only the server can assign
+    // one, in the service-role-only booking_link_slugs table.
+    const { data: slugRow } = await table(supabaseAdmin, "booking_link_slugs")
+      .select("link_id")
+      .eq("slug", token.toLowerCase())
+      .maybeSingle();
+    if (!slugRow?.["link_id"]) return null;
+    ({ data } = await table(supabaseAdmin, "booking_links")
+      .select(linkColumns)
+      .eq("id", slugRow["link_id"])
+      .maybeSingle());
+  } else {
+    if (!isPlausibleBookingToken(token)) return null;
+    tokenHash = await hashToken(token);
+    ({ data } = await table(supabaseAdmin, "booking_links")
+      .select(linkColumns)
+      .eq("token_hash", tokenHash)
+      .maybeSingle());
+  }
+  if (!data && tokenHash) {
     // A rebooking link from a no-show follow-up email: it opens the same
     // booking link, and only while that link is still on and unexpired.
     const { data: missed } = await table(supabaseAdmin, "bookings")
@@ -337,6 +361,10 @@ async function loadPublicLink(token: string): Promise<LinkRow | null> {
   }
   if (!data || !data["enabled"]) return null;
   if (data["expires_at"] && Date.parse(String(data["expires_at"])) < Date.now()) return null;
+  // Booking links are a Plus feature: a link whose owner is no longer on Plus
+  // stops taking bookings (it is not deleted, and works again on Plus).
+  const { hasPlus } = await import("./plus-gate.server");
+  if (!(await hasPlus(String(data["user_id"])))) return null;
   return {
     id: String(data["id"]),
     user_id: String(data["user_id"]),
@@ -450,22 +478,56 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
       .single();
     if (apptError) throw new Error(apptError.message);
 
-    const { error: bookingError } = await table(supabaseAdmin, "bookings").insert({
+    const guestTimezone = isValidTimeZone(data.guestTimezone) ? data.guestTimezone : null;
+    const { data: booking, error: bookingError } = await table(supabaseAdmin, "bookings")
+      .insert({
       link_id: link.id,
       user_id: link.user_id,
       appointment_id: appointment?.["id"] ?? null,
       guest_name: data.guestName.trim(),
       guest_email: data.guestEmail.trim(),
-      guest_timezone: isValidTimeZone(data.guestTimezone) ? data.guestTimezone : null,
+      guest_timezone: guestTimezone,
       starts_at: new Date(startsAtMs).toISOString(),
       ends_at: endsAt,
-    });
+      })
+      .select("id")
+      .single();
     if (bookingError) {
       // Unique (link_id, starts_at) lost a race — remove the appointment.
       if (appointment?.["id"]) {
         await table(supabaseAdmin, "appointments").delete().eq("id", appointment["id"]);
       }
       throw new Error("That time was just taken. Pick another.");
+    }
+
+    // Confirmation email to the guest, from the app's own sender. The booking
+    // stands even when the email cannot be sent; the outcome is recorded.
+    const bookingId = booking?.["id"] ? String(booking["id"]) : null;
+    let confirmationEmail: "sent" | "suppressed" | "failed" = "failed";
+    if (bookingId) {
+      try {
+        const { sendTemplateEmail } = await import("./email-templates/send-email");
+        const zone = guestTimezone;
+        const result = await sendTemplateEmail("booking-confirmation", data.guestEmail.trim(), {
+          templateData: {
+            guestName: data.guestName.trim(),
+            bookingTitle: link.title,
+            whenLabel: formatWhenInZone(new Date(startsAtMs).toISOString(), zone),
+            durationMin: link.config.durationMin,
+          },
+          idempotencyKey: `booking-confirmation-${bookingId}`,
+        });
+        confirmationEmail = result.sent ? "sent" : "suppressed";
+      } catch (error) {
+        console.error("Booking confirmation email failed", error);
+        confirmationEmail = "failed";
+      }
+      await table(supabaseAdmin, "bookings")
+        .update({
+          confirmation_email_state: confirmationEmail,
+          confirmation_email_at: new Date().toISOString(),
+        })
+        .eq("id", bookingId);
     }
 
     // Tell the owner, best-effort.
@@ -479,7 +541,13 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
     } catch {
       /* push is optional */
     }
-    return { ok: true, startsAt: new Date(startsAtMs).toISOString(), endsAt, title: link.title };
+    return {
+      ok: true,
+      startsAt: new Date(startsAtMs).toISOString(),
+      endsAt,
+      title: link.title,
+      confirmationEmailSent: confirmationEmail === "sent",
+    };
   });
 
 

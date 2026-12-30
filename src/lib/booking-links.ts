@@ -107,6 +107,11 @@ export function slotIsFree(
 }
 
 /** Tokens are 32+ chars of base64url; anything else never reaches the DB. */
+/** A short, owner-assigned booking address such as "jeff" (never token-length). */
+export function isBookingSlug(value: string): boolean {
+  return /^[a-z0-9][a-z0-9-]{1,30}$/.test(value.toLowerCase());
+}
+
 export function isPlausibleBookingToken(token: string): boolean {
   return /^[A-Za-z0-9_-]{32,128}$/.test(token);
 }

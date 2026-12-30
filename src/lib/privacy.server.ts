@@ -185,15 +185,15 @@ export async function readPrivacyStatus(
     outlookTaskCount += count ?? 0;
   }
 
-  const { sharedGoogleAllowed } = await import("./shared-google.server");
-  const googleAllowed = await sharedGoogleAllowed(userId);
+  const { resolveGoogleCalendarAccess } = await import("./google-access.server");
+  const googleMode = (await resolveGoogleCalendarAccess(userId)).mode;
+  const googleCalendarConnected = googleMode === "owner" || googleMode === "personal";
+  // Gmail stays on the owner link only.
+  const googleAllowed = googleMode === "owner";
   return {
     calendar: {
-      configured: googleAllowed && Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]),
-      enabled:
-        googleAllowed &&
-        Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]) &&
-        settings.selected_calendar_ids.length > 0,
+      configured: googleCalendarConnected,
+      enabled: googleCalendarConnected && settings.selected_calendar_ids.length > 0,
       selectedCalendars: settings.selected_calendar_ids.length,
       importedItems: calendarImported.count ?? 0,
       linkedItems: linked.count ?? 0,

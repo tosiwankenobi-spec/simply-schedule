@@ -239,6 +239,33 @@ export type Database = {
           },
         ]
       }
+      booking_link_slugs: {
+        Row: {
+          created_at: string
+          link_id: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          link_id: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          link_id?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_link_slugs_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "booking_links"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_links: {
         Row: {
           buffer_min: number
@@ -292,6 +319,8 @@ export type Database = {
         Row: {
           appointment_id: string | null
           cancelled_at: string | null
+          confirmation_email_at: string | null
+          confirmation_email_state: string | null
           created_at: string
           ends_at: string
           guest_email: string
@@ -314,6 +343,8 @@ export type Database = {
         Insert: {
           appointment_id?: string | null
           cancelled_at?: string | null
+          confirmation_email_at?: string | null
+          confirmation_email_state?: string | null
           created_at?: string
           ends_at: string
           guest_email: string
@@ -335,6 +366,8 @@ export type Database = {
         Update: {
           appointment_id?: string | null
           cancelled_at?: string | null
+          confirmation_email_at?: string | null
+          confirmation_email_state?: string | null
           created_at?: string
           ends_at?: string
           guest_email?: string

@@ -45,6 +45,8 @@ export const startOutlookConnect = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ authorizationUrl: string }> => {
     const clientKey = process.env["MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY"];
     if (!clientKey) throw new Error("Outlook is not configured for this workspace yet.");
+    const { assertCalendarConnectionAllowed } = await import("./plus-gate.server");
+    await assertCalendarConnectionAllowed(context.userId, OUTLOOK_CONNECTOR_ID);
 
     const request = getRequest();
     if (!request) throw new Error("Connecting Outlook must start from the app.");
@@ -87,6 +89,8 @@ export const completeOutlookConnect = createServerFn({ method: "POST" })
     return { code: input.code };
   })
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
+    const { assertCalendarConnectionAllowed } = await import("./plus-gate.server");
+    await assertCalendarConnectionAllowed(context.userId, OUTLOOK_CONNECTOR_ID);
     const { exchangeAppUserOAuthCode } = await import("@/integrations/lovable/appUserConnector");
     const { saveConnectionKeyForUser } = await import("@/server/appUserConnections.server");
     const { connectionAPIKey, connectorId } = await exchangeAppUserOAuthCode(

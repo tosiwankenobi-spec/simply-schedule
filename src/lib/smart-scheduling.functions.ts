@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { planningHorizonDays } from "./billing";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -81,7 +82,13 @@ export const getSmartSchedule = createServerFn({ method: "POST" })
 
     const nowMs = Date.now();
     const timeZone = normalizeTimeZone(data.timeZone);
-    const dates = forecastDates(timeZone, nowMs, SMART_HORIZON_DAYS);
+    // Free looks 7 days ahead, Plus 14 — decided on the server from the plan.
+    const { getPlanForUser } = await import("./billing.server");
+    const horizonDays = Math.min(
+      SMART_HORIZON_DAYS,
+      planningHorizonDays(await getPlanForUser(context.userId)),
+    );
+    const dates = forecastDates(timeZone, nowMs, horizonDays);
     const firstDate = dates[0]!;
     const lastDate = dates[dates.length - 1]!;
     const rangeEndMs = lastDate.endMs;
@@ -281,7 +288,7 @@ export const getSmartSchedule = createServerFn({ method: "POST" })
 
     return {
       timeZone,
-      horizonDays: SMART_HORIZON_DAYS,
+      horizonDays,
       eventsChecked,
       conflicts,
       truncated: groups.length > MAX_CONFLICTS,

@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+import { PlusNotice } from "@/components/PlusGate";
 import {
   acceptGmailCandidate,
   dismissGmailCandidate,
@@ -315,6 +316,8 @@ function SmartInboxPage() {
             </Button>
           }
         />
+
+        <PlusNotice feature="smart_inbox" className="mt-8" />
 
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <Card className="rounded-2xl bg-ink text-paper shadow-[0_24px_55px_rgba(0,46,40,0.14)] lg:sticky lg:top-8">

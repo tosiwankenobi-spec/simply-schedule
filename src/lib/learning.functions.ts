@@ -27,6 +27,8 @@ export type LearningOverview = {
   suggestion: StrategySuggestion;
   activity: ActivitySummary;
   retentionDays: number;
+  /** True on the Free plan: learning is paused and cannot be switched on. */
+  plusRequired: boolean;
 };
 
 export const getLearningOverview = createServerFn({ method: "GET" })
@@ -53,10 +55,19 @@ export const getLearningOverview = createServerFn({ method: "GET" })
     if (settingsRes.error) throw new Error("Your learning settings could not be loaded.");
     if (eventsRes.error) throw new Error("Your learning history could not be loaded.");
 
-    const enabled = settingsRes.data?.enabled === true;
-    const accepted = isConflictStrategy(settingsRes.data?.accepted_conflict_strategy)
+    // Learning is a Plus feature. On Free it is paused on the server too, so
+    // no new decisions are recorded and no learned preference is applied.
+    const { hasPlus } = await import("./plus-gate.server");
+    const plus = await hasPlus(context.userId);
+    const storedEnabled = settingsRes.data?.enabled === true;
+    if (storedEnabled && !plus) {
+      await db.from("learning_settings").update({ enabled: false }).eq("user_id", context.userId);
+    }
+    const enabled = storedEnabled && plus;
+    const storedAccepted = isConflictStrategy(settingsRes.data?.accepted_conflict_strategy)
       ? settingsRes.data.accepted_conflict_strategy
       : null;
+    const accepted = plus ? storedAccepted : null;
 
     const events: LearningEvent[] = (eventsRes.data ?? []).map((row) => ({
       kind: row.kind as LearningEventKind,
@@ -78,6 +89,7 @@ export const getLearningOverview = createServerFn({ method: "GET" })
       suggestion,
       activity: summarizeActivity(events, now),
       retentionDays: 180,
+      plusRequired: !plus,
     };
   });
 
@@ -85,6 +97,11 @@ export const setLearningEnabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ enabled: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
+    // Turning learning off is a privacy control and stays free.
+    if (data.enabled) {
+      const { requirePlus } = await import("./plus-gate.server");
+      await requirePlus(context.userId, "replan_learning");
+    }
     const db = context.supabase;
     const { error } = await db
       .from("learning_settings")
@@ -99,6 +116,8 @@ export const acceptLearnedStrategy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => strategySchema.parse(input))
   .handler(async ({ data, context }) => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "replan_learning");
     const db = context.supabase;
     const { error } = await db.from("learning_settings").upsert(
       {

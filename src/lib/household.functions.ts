@@ -100,6 +100,8 @@ export const createHousehold = createServerFn({ method: "POST" })
     z.object({ name: nameSchema, displayName: nameSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "household");
     const { data: householdId, error } = await context.supabase.rpc("create_household", {
       p_name: data.name,
       p_display_name: data.displayName,
@@ -114,6 +116,8 @@ export const joinHousehold = createServerFn({ method: "POST" })
     z.object({ inviteId: z.string().uuid(), displayName: nameSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "household");
     const { data: householdId, error } = await context.supabase.rpc("join_household", {
       p_invite_id: data.inviteId,
       p_display_name: data.displayName,
@@ -126,6 +130,8 @@ export const createHouseholdInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => householdIdSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "household");
     const { data: inviteId, error } = await context.supabase.rpc("create_household_invite", {
       p_household_id: data.householdId,
     });
@@ -212,6 +218,11 @@ export const setAppointmentHouseholdVisibility = createServerFn({ method: "POST"
       .parse(input),
   )
   .handler(async ({ data, context }) => {
+    // Making something private again is always allowed.
+    if (data.visibility !== "private") {
+      const { requirePlus } = await import("./plus-gate.server");
+      await requirePlus(context.userId, "household");
+    }
     const sharing =
       data.visibility === "private"
         ? { household_id: null, household_visibility: "private" }

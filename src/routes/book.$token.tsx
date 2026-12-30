@@ -50,7 +50,11 @@ function BookingPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
-  const [booked, setBooked] = useState<{ startsAt: string; title: string } | null>(null);
+  const [booked, setBooked] = useState<{
+    startsAt: string;
+    title: string;
+    emailSent: boolean;
+  } | null>(null);
   // Times render in UTC on the server and switch to the guest's own zone as
   // soon as the page is running in their browser; they can then override it.
   const [timeZone, setTimeZone] = useState("UTC");
@@ -74,7 +78,12 @@ function BookingPage() {
           guestTimezone: timeZone,
         },
       }),
-    onSuccess: (result) => setBooked({ startsAt: result.startsAt, title: result.title }),
+    onSuccess: (result) =>
+      setBooked({
+        startsAt: result.startsAt,
+        title: result.title,
+        emailSent: result.confirmationEmailSent,
+      }),
   });
 
   const days = useMemo(() => {
@@ -120,8 +129,10 @@ function BookingPage() {
               have been notified.
             </p>
             <p className="mt-2 text-sm leading-6 text-paper/70" data-testid="booked-zone">
-              Time zone: {zoneLabel(timeZone, booked.startsAt)}. We'll email you a reminder before
-              it starts.
+              Time zone: {zoneLabel(timeZone, booked.startsAt)}.{" "}
+              {booked.emailSent
+                ? "A confirmation email is on its way, and we'll email you a reminder before it starts."
+                : "We couldn't send a confirmation email to that address, so please note the time above."}
             </p>
           </section>
         ) : (

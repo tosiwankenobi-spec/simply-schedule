@@ -51,6 +51,7 @@ import { Route as AuthenticatedSetupNotificationsRouteImport } from './routes/_a
 import { Route as AuthenticatedSetupOutlookRouteImport } from './routes/_authenticated/setup.outlook'
 import { Route as AuthenticatedSetupSyncRouteImport } from './routes/_authenticated/setup.sync'
 import { Route as ApiCronPushRemindersRouteImport } from './routes/api/cron/push-reminders'
+import { Route as OauthGoogleCalendarReturnRouteImport } from './routes/oauth/google-calendar/return'
 import { Route as OauthMicrosoftReturnRouteImport } from './routes/oauth/microsoft/return'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -277,6 +278,12 @@ const ApiCronPushRemindersRoute = ApiCronPushRemindersRouteImport.update({
   path: '/api/cron/push-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthGoogleCalendarReturnRoute =
+  OauthGoogleCalendarReturnRouteImport.update({
+    id: '/oauth/google-calendar/return',
+    path: '/oauth/google-calendar/return',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OauthMicrosoftReturnRoute = OauthMicrosoftReturnRouteImport.update({
   id: '/oauth/microsoft/return',
   path: '/oauth/microsoft/return',
@@ -331,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/setup/sync': typeof AuthenticatedSetupSyncRoute
   '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
+  '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -376,6 +384,7 @@ export interface FileRoutesByTo {
   '/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/setup/sync': typeof AuthenticatedSetupSyncRoute
   '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
+  '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -423,6 +432,7 @@ export interface FileRoutesById {
   '/_authenticated/setup/outlook': typeof AuthenticatedSetupOutlookRoute
   '/_authenticated/setup/sync': typeof AuthenticatedSetupSyncRoute
   '/api/cron/push-reminders': typeof ApiCronPushRemindersRoute
+  '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/oauth/microsoft/return': typeof OauthMicrosoftReturnRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/setup/outlook'
     | '/setup/sync'
     | '/api/cron/push-reminders'
+    | '/oauth/google-calendar/return'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/setup/outlook'
     | '/setup/sync'
     | '/api/cron/push-reminders'
+    | '/oauth/google-calendar/return'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   id:
@@ -561,6 +573,7 @@ export interface FileRouteTypes {
     | '/_authenticated/setup/outlook'
     | '/_authenticated/setup/sync'
     | '/api/cron/push-reminders'
+    | '/oauth/google-calendar/return'
     | '/oauth/microsoft/return'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -582,6 +595,7 @@ export interface RootRouteChildren {
   BookTokenRoute: typeof BookTokenRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiCronPushRemindersRoute: typeof ApiCronPushRemindersRoute
+  OauthGoogleCalendarReturnRoute: typeof OauthGoogleCalendarReturnRoute
   OauthMicrosoftReturnRoute: typeof OauthMicrosoftReturnRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -882,6 +896,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronPushRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/google-calendar/return': {
+      id: '/oauth/google-calendar/return'
+      path: '/oauth/google-calendar/return'
+      fullPath: '/oauth/google-calendar/return'
+      preLoaderRoute: typeof OauthGoogleCalendarReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/microsoft/return': {
       id: '/oauth/microsoft/return'
       path: '/oauth/microsoft/return'
@@ -997,6 +1018,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookTokenRoute: BookTokenRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiCronPushRemindersRoute: ApiCronPushRemindersRoute,
+  OauthGoogleCalendarReturnRoute: OauthGoogleCalendarReturnRoute,
   OauthMicrosoftReturnRoute: OauthMicrosoftReturnRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

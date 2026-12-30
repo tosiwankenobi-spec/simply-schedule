@@ -23,6 +23,7 @@ import { Separator } from "@/components/ui/separator";
 import { RefreshCw, AlertTriangle, CheckCircle2, Info, Trash2, RotateCcw } from "lucide-react";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { SyncCentre } from "@/components/SyncCentre";
+import { GoogleCalendarConnection } from "@/components/GoogleCalendarConnection";
 
 export const Route = createFileRoute("/_authenticated/setup/sync")({
   component: SyncSetupPage,
@@ -71,7 +72,7 @@ function SyncSetupPage() {
   const calendars = useQuery({
     queryKey: ["google-calendars"],
     queryFn: () => listGoogleCalendars(),
-    enabled: status.data?.available === true,
+    enabled: status.data?.connected === true,
     retry: false,
   });
 
@@ -148,6 +149,16 @@ function SyncSetupPage() {
         <div className="mt-8">
           <SyncCentre />
         </div>
+
+        {status.data &&
+        (status.data.googleMode === "personal" || status.data.googleMode === "not_connected") &&
+        status.data.available ? (
+          <GoogleCalendarConnection
+            mode={status.data.googleMode}
+            accountLabel={status.data.googleAccountLabel}
+            needsReauth={status.data.needsReauth}
+          />
+        ) : null}
 
         {status.data && !status.data.available ? (
           <p

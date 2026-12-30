@@ -77,6 +77,8 @@ export const scanOutlookSmartInbox = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ tzOffsetMin: z.number().int().min(-840).max(840) }))
   .handler(async ({ data, context }): Promise<SmartInboxScanResult> => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "smart_inbox");
     const { scanOutlookInbox } = await import("./outlook-inbox.server");
     return scanOutlookInbox(context.supabase as never, context.userId, data.tzOffsetMin);
   });
@@ -85,6 +87,8 @@ export const acceptOutlookSmartInboxCandidate = createServerFn({ method: "POST" 
   .middleware([requireSupabaseAuth])
   .inputValidator(candidateSchema)
   .handler(async ({ data, context }): Promise<SmartInboxAcceptResult> => {
+    const { requirePlus } = await import("./plus-gate.server");
+    await requirePlus(context.userId, "smart_inbox");
     const { acceptOutlookCandidate } = await import("./outlook-inbox.server");
     return acceptOutlookCandidate(context.supabase as never, context.userId, {
       ...data,

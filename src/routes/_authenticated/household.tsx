@@ -32,6 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
+import { PlusNotice } from "@/components/PlusGate";
 
 export const Route = createFileRoute("/_authenticated/household")({
   validateSearch: z.object({ invite: z.string().optional() }),
@@ -180,6 +181,7 @@ function HouseholdPage() {
           }
           description="Create a household or use a private invitation. Every schedule item stays private until its owner explicitly shares busy time or full details."
         />
+        <PlusNotice feature="household" className="mt-8" />
         <div className="mt-8 flex items-start gap-2 rounded-2xl border border-border bg-card/70 p-4 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
           <p>Sharing is opt-in per item. Connections can be revoked or left at any time.</p>

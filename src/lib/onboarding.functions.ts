@@ -8,8 +8,9 @@ export type OnboardingChecklist = Omit<OnboardingView, "record">;
 export const getOnboardingChecklist = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<OnboardingChecklist> => {
-    const { sharedGoogleAllowed } = await import("./shared-google.server");
-    const [profiles, syncs, imported, links, record, googleAllowed] = await Promise.all([
+    const { resolveGoogleCalendarAccess } = await import("./google-access.server");
+    const { hasPlus } = await import("./plus-gate.server");
+    const [profiles, syncs, imported, links, record, googleAllowed, plus] = await Promise.all([
       context.supabase
         .from("planner_profiles")
         .select("id", { count: "exact", head: true })
@@ -32,7 +33,10 @@ export const getOnboardingChecklist = createServerFn({ method: "GET" })
         .select("dismissed_at,completed_at")
         .eq("user_id", context.userId)
         .maybeSingle(),
-      sharedGoogleAllowed(context.userId),
+      resolveGoogleCalendarAccess(context.userId).then(
+        (access) => access.mode === "owner" || access.mode === "personal",
+      ),
+      hasPlus(context.userId),
     ]);
     const failure = [profiles.error, syncs.error, imported.error, links.error, record.error].find(
       Boolean,
@@ -51,6 +55,9 @@ export const getOnboardingChecklist = createServerFn({ method: "GET" })
         calendarConnected: syncedCalendar || (imported.count ?? 0) > 0,
         workingHoursSet: (profiles.count ?? 0) > 0,
         bookingLinkCreated: (links.count ?? 0) > 0,
+        // Booking links are a Plus feature: Free accounts are never asked to
+        // finish a step they cannot do.
+        bookingLinksIncluded: plus,
       },
       record.data
         ? { dismissedAt: record.data.dismissed_at, completedAt: record.data.completed_at }

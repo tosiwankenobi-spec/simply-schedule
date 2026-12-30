@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { template as reminderActionTemplate } from './reminder-action'
 import { template as bookingReminderTemplate } from './booking-reminder'
 import { template as bookingNoShowTemplate } from './booking-no-show'
+import { template as bookingConfirmationTemplate } from './booking-confirmation'
 import { template as reminderDigestTemplate } from './reminder-digest'
 
 export interface TemplateEntry {
@@ -21,5 +22,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'reminder-action': reminderActionTemplate,
   'booking-reminder': bookingReminderTemplate,
   'booking-no-show': bookingNoShowTemplate,
+  'booking-confirmation': bookingConfirmationTemplate,
   'reminder-digest': reminderDigestTemplate,
 }

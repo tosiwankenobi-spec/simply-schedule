@@ -87,7 +87,12 @@ export type SyncResult = {
   calendars: string[];
 };
 
-type Keys = { lovableKey: string; calendarKey: string };
+type Keys = {
+  lovableKey: string;
+  calendarKey: string;
+  /** Set when the key is this person's own Google connection (not the owner link). */
+  personalUserId: string | null;
+};
 
 const DEFAULT_SETTINGS: SyncSettings = {
   conflict_policy: "newest",
@@ -97,12 +102,35 @@ const DEFAULT_SETTINGS: SyncSettings = {
   outlook_mail_sync_enabled: true,
 };
 
-function keys(): Keys {
+/**
+ * The connection this person may use: the shared owner link for owner
+ * accounts, otherwise only their own per-user Google connection. Throws a
+ * plain-language error when neither applies.
+ */
+async function keys(userId: string): Promise<Keys> {
   const lovableKey = process.env["LOVABLE_API_KEY"];
-  const calendarKey = process.env["GOOGLE_CALENDAR_API_KEY"];
   if (!lovableKey) throw new Error("Missing LOVABLE_API_KEY");
-  if (!calendarKey) throw new Error("Google Calendar is not connected yet.");
-  return { lovableKey, calendarKey };
+  const { resolveGoogleCalendarAccess, GOOGLE_NOT_CONNECTED, GOOGLE_PERSONAL_UNAVAILABLE } =
+    await import("./google-access.server");
+  const access = await resolveGoogleCalendarAccess(userId);
+  if (access.mode === "unavailable") throw new Error(GOOGLE_PERSONAL_UNAVAILABLE);
+  if (access.mode === "not_connected") throw new Error(GOOGLE_NOT_CONNECTED);
+  return {
+    lovableKey,
+    calendarKey: access.key,
+    personalUserId: access.mode === "personal" ? userId : null,
+  };
+}
+
+/** A per-user key the gateway no longer knows can never work again: drop it. */
+async function forgetUnknownPersonalKey(k: Keys) {
+  if (!k.personalUserId) return;
+  try {
+    const { deleteConnectionForUser } = await import("@/server/appUserConnections.server");
+    await deleteConnectionForUser(k.personalUserId, "google_calendar");
+  } catch {
+    /* the next attempt reports the same state */
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -216,6 +244,23 @@ async function calFetch(
         return { status: res.status, json };
       }
 
+      // Per-user connections: the gateway says when Google access was
+      // withdrawn (credential_*) or the stored key is no longer known.
+      const gatewayType = typeof json?.type === "string" ? (json.type as string) : "";
+      if (res.status === 401 && gatewayType === "unknown_connection_api_key") {
+        await forgetUnknownPersonalKey(k);
+        throw new CalendarApiError(
+          401,
+          "Google Calendar is no longer connected. Connect your Google account again in Calendar connections.",
+        );
+      }
+      if (res.status === 401 && gatewayType.startsWith("credential_")) {
+        throw new CalendarApiError(
+          401,
+          "Google denied the request (401). Reconnect Google Calendar — access was withdrawn or has expired.",
+        );
+      }
+
       const msg = json?.error?.message ?? text.slice(0, 200) ?? res.statusText;
       lastReason = `${res.status} ${msg}`;
 
@@ -296,9 +341,7 @@ export async function listCalendars(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<CalendarOption[]> {
-  const { assertSharedGoogle } = await import("./shared-google.server");
-  await assertSharedGoogle(userId);
-  const k = keys();
+  const k = await keys(userId);
   const settings = await getSettings(supabase, userId);
   const { json } = await calFetch("/users/me/calendarList?maxResults=250", k);
   const items: any[] = json?.items ?? [];
@@ -853,9 +896,7 @@ export async function moveGoogleEventTime(
 ): Promise<ProviderMoveResult> {
   let k: Keys;
   try {
-    const { assertSharedGoogle } = await import("./shared-google.server");
-    await assertSharedGoogle(userId);
-    k = keys();
+    k = await keys(userId);
   } catch {
     return {
       ok: false,
@@ -920,8 +961,9 @@ export async function runCalendarSync(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<SyncResult> {
-  const { assertSharedGoogle } = await import("./shared-google.server");
-  await assertSharedGoogle(userId);
+  // Owner link for owner accounts, otherwise only this person's own Google
+  // connection — resolved before anything is read or written.
+  const k = await keys(userId);
   const settings = await getSettings(supabase, userId);
   const calendars = settings.selected_calendar_ids;
 
@@ -943,8 +985,6 @@ export async function runCalendarSync(
     await logEvent(supabase, userId, "warn", "run", "No calendars selected — nothing to sync.");
     return result;
   }
-
-  const k = keys();
 
   for (const calendarId of calendars) {
     try {
@@ -987,6 +1027,14 @@ export type SyncStatus = {
    * Then Google is simply "not connected" — never "reconnect needed".
    */
   available: boolean;
+  /**
+   * owner: the shared owner link · personal: this person's own Google
+   * connection · not_connected: they can connect one · unavailable: per-person
+   * Google sign-in has not been set up yet.
+   */
+  googleMode: "owner" | "personal" | "not_connected" | "unavailable";
+  /** The Google account a personal connection belongs to, when known. */
+  googleAccountLabel: string | null;
   gmailConnected: boolean;
   lastSyncedAt: string | null;
   /** True when Google rejected the credentials (401/403) — the user must reconnect. */
@@ -1075,8 +1123,20 @@ export async function readSyncStatus(
     .order("created_at", { ascending: false })
     .limit(25);
 
-  const { sharedGoogleAllowed } = await import("./shared-google.server");
-  const available = await sharedGoogleAllowed(userId);
+  const { resolveGoogleCalendarAccess } = await import("./google-access.server");
+  const access = await resolveGoogleCalendarAccess(userId);
+  const googleMode = access.mode;
+  const available = googleMode !== "unavailable";
+  let googleAccountLabel: string | null = null;
+  if (googleMode === "personal") {
+    try {
+      const { getConnectionMetaForUser } = await import("@/server/appUserConnections.server");
+      googleAccountLabel =
+        (await getConnectionMetaForUser(userId, "google_calendar"))?.account_label ?? null;
+    } catch {
+      googleAccountLabel = null;
+    }
+  }
 
   // Only calendars that are still selected count. A calendar the user has
   // since unticked is never pulled again, so its old error (or old success
@@ -1113,7 +1173,7 @@ export async function readSyncStatus(
     log: (log ?? []) as Array<{ level: string; message: string; created_at: string }>,
     lastSyncedAt,
   });
-  const connected = available && Boolean(process.env["GOOGLE_CALENDAR_API_KEY"]);
+  const connected = googleMode === "owner" || googleMode === "personal";
   const needsReauth = available && deriveNeedsReauth({
     connected,
     everConnected: calendars.length > 0 || lastSyncedAt !== null,
@@ -1127,7 +1187,10 @@ export async function readSyncStatus(
   return {
     connected,
     available,
-    gmailConnected: available && Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
+    googleMode,
+    googleAccountLabel,
+    // Gmail stays on the owner link only.
+    gmailConnected: googleMode === "owner" && Boolean(process.env["GOOGLE_MAIL_API_KEY"]),
     lastSyncedAt,
     needsReauth,
     lastError,
@@ -1171,6 +1234,8 @@ export async function readSyncStatusSafe(): Promise<SyncStatus> {
   const fallback: SyncStatus = {
     connected: false,
     available: false,
+    googleMode: "unavailable",
+    googleAccountLabel: null,
     gmailConnected: false,
     lastSyncedAt: null,
     needsReauth: false,

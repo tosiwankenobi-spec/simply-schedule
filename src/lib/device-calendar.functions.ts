@@ -90,6 +90,8 @@ export const syncNativeDeviceCalendars = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => syncSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const { assertCalendarConnectionAllowed } = await import("./plus-gate.server");
+    await assertCalendarConnectionAllowed(context.userId, "device_calendar");
     assertSafeWindow(data.calendars);
     const refreshedAt = new Date().toISOString();
     let imported = 0;

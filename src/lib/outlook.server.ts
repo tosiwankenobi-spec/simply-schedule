@@ -399,8 +399,16 @@ async function selectedCalendarIds(supabase: SupabaseClient, userId: string): Pr
 function deltaStartUrl(calendarId: string) {
   const start = new Date(Date.now() - WINDOW_PAST_DAYS * 86400000).toISOString();
   const end = new Date(Date.now() + WINDOW_FUTURE_DAYS * 86400000).toISOString();
-  return `/me/calendars/${encodeURIComponent(calendarId)}/calendarView/delta?startDateTime=${start}&endDateTime=${end}&$top=50`;
+  // Change tracking on calendarView accepts only the date window (and the
+  // delta/skip tokens Microsoft hands back). `$top`, `$select`, `$filter` and
+  // `$orderby` are rejected with 400 ErrorInvalidUrlQuery; the page size is
+  // requested with the `Prefer: odata.maxpagesize` header instead.
+  return `/me/calendars/${encodeURIComponent(calendarId)}/calendarView/delta?startDateTime=${encodeURIComponent(start)}&endDateTime=${encodeURIComponent(end)}`;
 }
+
+/** Exported for tests: the first-page URL must stay free of OData options. */
+export const outlookDeltaStartUrl = deltaStartUrl;
+export const OUTLOOK_DELTA_PREFER = 'outlook.timezone="UTC", odata.maxpagesize=50';
 
 async function pullCalendar(
   supabase: SupabaseClient,
@@ -425,7 +433,7 @@ async function pullCalendar(
       const { status, json, text, summary } = await graphFetch(
         key,
         url,
-        undefined,
+        { headers: { Prefer: OUTLOOK_DELTA_PREFER } },
         (attempt, reason) => {
           result.retries++;
           void logEvent(supabase, userId, "warn", "outlook_retry", `Retry ${attempt}: ${reason}`, {
