@@ -1546,6 +1546,7 @@ export type Database = {
         Args: { p_moves: Json; p_plan_date: string; p_preview_id: string }
         Returns: Json
       }
+      chronos_has_plus: { Args: { p_user: string }; Returns: boolean }
       chronos_record_ai_use: {
         Args: { p_day: string; p_kind: string; p_user_id: string }
         Returns: number

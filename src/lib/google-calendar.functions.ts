@@ -99,6 +99,13 @@ export const completeGoogleCalendarConnect = createServerFn({ method: "POST" })
     // Saved under the caller's own user ID — the only ID it is ever read by.
     await saveConnectionKeyForUser(context.userId, connectorId, connectionAPIKey, account);
 
+    // A fresh connection never inherits deletions queued for an earlier one.
+    await context.supabase
+      .from("pending_calendar_deletions")
+      .delete()
+      .eq("user_id", context.userId)
+      .eq("provider", "google_calendar");
+
     // A fresh connection starts from a clean slate: no old error, full first sync.
     await context.supabase
       .from("sync_state")
@@ -151,19 +158,40 @@ export const disconnectGoogleCalendar = createServerFn({ method: "POST" })
     }
     await deleteConnectionForUser(context.userId, GOOGLE_CALENDAR_CONNECTOR_ID);
 
-    // Remove what the sync created here. Nothing is deleted in Google Calendar:
-    // the queue of pending Google deletions is cleared first.
+    // Remove what the sync created here, without touching Google Calendar.
+    // Deleting a linked appointment queues a deletion in Google, so the links
+    // are severed first, then the copies go, and only then is the queue of
+    // pending Google deletions cleared — strictly in this order.
     const db = context.supabase;
-    const steps = await Promise.all([
-      db
-        .from("pending_calendar_deletions")
-        .delete()
-        .eq("user_id", context.userId)
-        .like("provider", "google_calendar%"),
-      db.from("sync_state").delete().eq("user_id", context.userId).like("provider", "google_calendar%"),
-      db.from("appointments").delete().eq("user_id", context.userId).eq("source", "google_calendar"),
-    ]);
-    if (steps.some((step) => step.error)) {
+    const unlink = await db
+      .from("appointments")
+      .update({
+        calendar_event_id: null,
+        calendar_id: null,
+        calendar_etag: null,
+        last_synced_at: null,
+        remote_updated_at: null,
+      })
+      .eq("user_id", context.userId)
+      .eq("source", "google_calendar");
+    const removed = unlink.error
+      ? unlink
+      : await db
+          .from("appointments")
+          .delete()
+          .eq("user_id", context.userId)
+          .eq("source", "google_calendar");
+    const queue = await db
+      .from("pending_calendar_deletions")
+      .delete()
+      .eq("user_id", context.userId)
+      .eq("provider", "google_calendar");
+    const state = await db
+      .from("sync_state")
+      .delete()
+      .eq("user_id", context.userId)
+      .like("provider", "google_calendar%");
+    if (unlink.error || removed.error || queue.error || state.error) {
       return {
         disconnected: true,
         message:

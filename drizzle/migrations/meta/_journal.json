@@ -29,6 +29,13 @@
       "when": 1798644003886,
       "tag": "0003_batch3_booking_slug_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798644899689,
+      "tag": "0004_batch3_plus_enforced_in_database",
+      "breakpoints": true
     }
   ]
 }

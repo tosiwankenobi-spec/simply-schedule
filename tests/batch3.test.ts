@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   FREE_FEATURE_LIST,
   FREE_LIMITS,
@@ -298,5 +298,37 @@ describe("search engine files", () => {
       expect(src).toContain('name: "twitter:card", content: "summary_large_image"');
       expect(src).toContain('name: "twitter:description"');
     }
+  });
+});
+
+describe("review fixes", () => {
+  it("disconnecting Google severs event links before deleting copies, then clears the queue", () => {
+    const src = read("src/lib/google-calendar.functions.ts");
+    const body = src.slice(src.indexOf("export const disconnectGoogleCalendar"));
+    const unlink = body.indexOf("calendar_event_id: null");
+    const remove = body.indexOf('.delete()\n          .eq("user_id", context.userId)\n          .eq("source", "google_calendar")');
+    const queue = body.indexOf('.from("pending_calendar_deletions")');
+    expect(unlink).toBeGreaterThan(0);
+    expect(remove).toBeGreaterThan(unlink);
+    expect(queue).toBeGreaterThan(remove);
+    expect(body).not.toContain("Promise.all");
+  });
+
+  it("the database itself refuses household sharing and learning without Plus", () => {
+    const sql = read("drizzle/migrations/" + readdirSync("drizzle/migrations").find((f: string) => f.includes("plus_enforced_in_database")));
+    for (const trigger of [
+      "households_require_plus",
+      "household_members_require_plus",
+      "household_invites_require_plus",
+      "appointments_require_plus_sharing",
+      "learning_settings_require_plus",
+    ]) {
+      expect(sql).toContain(trigger);
+    }
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.chronos_has_plus(uuid) FROM PUBLIC, anon, authenticated");
+  });
+
+  it("phone-calendar copies are never pushed into Google Calendar", () => {
+    expect(read("src/lib/calendar.server.ts")).toContain('.neq("source", "device_calendar")');
   });
 });

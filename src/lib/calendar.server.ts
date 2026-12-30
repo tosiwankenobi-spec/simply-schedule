@@ -787,6 +787,8 @@ async function push(
     .eq("user_id", userId)
     .is("calendar_event_id", null)
     .neq("source", "calendar_import")
+    // Read-only copies of the phone's calendars are never written to Google.
+    .neq("source", "device_calendar")
     .neq("source", "microsoft_outlook")
     .neq("source", "outlook_push")
     .gte("starts_at", horizon)
