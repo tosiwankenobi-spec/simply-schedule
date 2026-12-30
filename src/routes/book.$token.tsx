@@ -1,13 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { format, isSameDay } from "date-fns";
-import { CalendarCheck2, CalendarX2, Clock3, ShieldCheck } from "lucide-react";
+import { CalendarCheck2, CalendarX2, Check, ChevronsUpDown, Clock3, Globe2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { bookPublicSlot, getPublicBookingPage } from "@/lib/release-a.functions";
+import {
+  dayKeyInZone,
+  detectTimeZone,
+  formatDayInZone,
+  formatTimeInZone,
+  listTimeZones,
+  zoneLabel,
+} from "@/lib/booking-time";
 
 export const Route = createFileRoute("/book/$token")({
   component: BookingPage,
@@ -35,6 +51,16 @@ function BookingPage() {
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [booked, setBooked] = useState<{ startsAt: string; title: string } | null>(null);
+  // Times render in UTC on the server and switch to the guest's own zone as
+  // soon as the page is running in their browser; they can then override it.
+  const [timeZone, setTimeZone] = useState("UTC");
+  const [zoneReady, setZoneReady] = useState(false);
+  const [zoneChosen, setZoneChosen] = useState(false);
+  useEffect(() => {
+    setTimeZone(detectTimeZone());
+    setZoneReady(true);
+  }, []);
+  const nowIso = useMemo(() => new Date().toISOString(), []);
 
   const book = useMutation({
     mutationFn: () =>
@@ -45,6 +71,7 @@ function BookingPage() {
           guestName: name.trim(),
           guestEmail: email.trim(),
           note: note.trim() || undefined,
+          guestTimezone: timeZone,
         },
       }),
     onSuccess: (result) => setBooked({ startsAt: result.startsAt, title: result.title }),
@@ -52,15 +79,17 @@ function BookingPage() {
 
   const days = useMemo(() => {
     if (!page.data?.found) return [];
-    const grouped: Array<{ day: Date; slots: string[] }> = [];
+    // Group by the calendar day in the guest's chosen zone, so a slot that
+    // is "tomorrow" for them is listed under tomorrow.
+    const grouped: Array<{ key: string; first: string; slots: string[] }> = [];
     for (const slot of page.data.slots) {
-      const date = new Date(slot.startsAt);
-      const existing = grouped.find((g) => isSameDay(g.day, date));
+      const key = dayKeyInZone(slot.startsAt, timeZone);
+      const existing = grouped.find((g) => g.key === key);
       if (existing) existing.slots.push(slot.startsAt);
-      else grouped.push({ day: date, slots: [slot.startsAt] });
+      else grouped.push({ key, first: slot.startsAt, slots: [slot.startsAt] });
     }
-    return grouped.slice(0, 14);
-  }, [page.data]);
+    return grouped.slice(0, 15);
+  }, [page.data, timeZone]);
 
   return (
     <main id="main-content" tabIndex={-1} className="verolane-wash relative min-h-screen bg-background outline-none">
@@ -86,9 +115,13 @@ function BookingPage() {
             <CalendarCheck2 className="h-7 w-7 text-leaf" />
             <h1 className="mt-3 font-serif text-3xl">You are booked.</h1>
             <p className="mt-2 text-sm leading-6 text-paper/70">
-              {booked.title} — {format(new Date(booked.startsAt), "EEEE, MMMM d")} at{" "}
-              {format(new Date(booked.startsAt), "h:mm a")} your time. It is in their schedule
-              now; they have been notified.
+              {booked.title} — {formatDayInZone(booked.startsAt, timeZone)} at{" "}
+              {formatTimeInZone(booked.startsAt, timeZone)}. It is in their schedule now; they
+              have been notified.
+            </p>
+            <p className="mt-2 text-sm leading-6 text-paper/70" data-testid="booked-zone">
+              Time zone: {zoneLabel(timeZone, booked.startsAt)}. We'll email you a reminder before
+              it starts.
             </p>
           </section>
         ) : (
@@ -102,8 +135,24 @@ function BookingPage() {
                 <ShieldCheck className="h-4 w-4" /> You only see free times — no calendar
                 details.
               </span>
-              <span>Times shown in your timezone.</span>
             </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-card/80 px-4 py-3 text-sm">
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <Globe2 className="h-4 w-4" aria-hidden /> Times are shown in
+              </span>
+              <TimeZonePicker
+                value={timeZone}
+                label={zoneReady ? zoneLabel(timeZone, nowIso) : "Finding your time zone…"}
+                onChange={(zone) => {
+                  setTimeZone(zone);
+                  setZoneChosen(true);
+                }}
+              />
+              <span className="text-xs text-muted-foreground" data-testid="zone-source">
+                {zoneChosen ? "You chose this time zone." : "Detected from your device."}
+              </span>
+            </div>
 
             {days.length === 0 ? (
               <p className="mt-8 rounded-2xl border border-dashed border-border bg-card/70 p-6 text-sm text-muted-foreground">
@@ -111,9 +160,9 @@ function BookingPage() {
               </p>
             ) : (
               <div className="mt-8 space-y-6">
-                {days.map(({ day, slots }) => (
-                  <section key={day.toISOString()}>
-                    <h2 className="font-serif text-lg">{format(day, "EEEE, MMMM d")}</h2>
+                {days.map(({ key, first, slots }) => (
+                  <section key={key}>
+                    <h2 className="font-serif text-lg">{formatDayInZone(first, timeZone)}</h2>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {slots.map((slot) => (
                         <button
@@ -126,7 +175,7 @@ function BookingPage() {
                               : "border-border bg-card hover:border-accent"
                           }`}
                         >
-                          {format(new Date(slot), "h:mm a")}
+                          {formatTimeInZone(slot, timeZone)}
                         </button>
                       ))}
                     </div>
@@ -144,9 +193,11 @@ function BookingPage() {
                 }}
               >
                 <h2 className="font-serif text-xl">
-                  {format(new Date(selected), "EEEE, MMMM d")} at{" "}
-                  {format(new Date(selected), "h:mm a")}
+                  {formatDayInZone(selected, timeZone)} at {formatTimeInZone(selected, timeZone)}
                 </h2>
+                <p className="text-xs text-muted-foreground">
+                  Time zone: {zoneLabel(timeZone, selected)}
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="guest-name">Your name</Label>
@@ -202,5 +253,64 @@ function BookingPage() {
         )}
       </div>
     </main>
+  );
+}
+
+
+function TimeZonePicker({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (zone: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const zones = useMemo(() => (open ? listTimeZones() : []), [open]);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          aria-label={`Time zone: ${label}. Change time zone`}
+          className="min-h-10 max-w-full justify-between gap-2 bg-card"
+        >
+          <span className="truncate" data-testid="zone-current">
+            {label}
+          </span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
+        <Command>
+          <CommandInput placeholder="Search city or region…" />
+          <CommandList>
+            <CommandEmpty>No time zone found.</CommandEmpty>
+            <CommandGroup>
+              {zones.map((zone) => (
+                <CommandItem
+                  key={zone}
+                  value={zone.replace(/_/g, " ")}
+                  onSelect={() => {
+                    onChange(zone);
+                    setOpen(false);
+                  }}
+                >
+                  <Check
+                    className={`mr-2 h-4 w-4 ${zone === value ? "opacity-100" : "opacity-0"}`}
+                    aria-hidden
+                  />
+                  {zone.replace(/_/g, " ")}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

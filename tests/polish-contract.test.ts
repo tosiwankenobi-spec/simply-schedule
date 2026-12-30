@@ -12,11 +12,16 @@ describe("polish audit P1/P2", () => {
     expect(src).toContain('id="main-content"');
   });
 
-  it("homepage auth check catches, times out, and offers CTAs", () => {
+  it("homepage is a public landing page that never waits on the auth check", () => {
     const src = read("src/routes/index.tsx");
+    // The sign-in check only redirects signed-in visitors; a failure leaves
+    // the public page in place instead of a spinner.
     expect(src).toContain(".catch(");
-    expect(src).toContain("setStalled(true)");
-    expect(src).toContain("Sign in or start free");
+    expect(src).not.toContain("setStalled");
+    expect(src).toContain("<ProviderSignInButtons");
+    expect(src).toContain('to="/pricing"');
+    expect(src).toContain("PLUS_PRICES.month.label");
+    expect(src).toContain("PLUS_PRICES.year.label");
   });
 
   it("sitemap lists public pages only; robots blocks private areas", () => {

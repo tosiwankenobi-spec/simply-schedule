@@ -395,3 +395,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Sign-in provider buttons follow the providers' own brand rules (Google's
+   light theme), so they do not take the app palette. */
+@utility provider-button {
+  background-color: #ffffff;
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  &:hover {
+    background-color: #f2f2f2;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}

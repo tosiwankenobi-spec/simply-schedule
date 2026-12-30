@@ -231,8 +231,8 @@ function SettingsPage() {
                       : ""
                 }`}
               >
-                {group.cards.map((card) => (
-                  <SettingsLink key={card.to} card={card} />
+                {group.cards.map((card, index) => (
+                  <SettingsLink key={`${card.to}-${index}`} card={card} />
                 ))}
               </div>
             </section>
