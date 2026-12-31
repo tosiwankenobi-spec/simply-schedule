@@ -10,6 +10,7 @@
  */
 import { dueReminder, type ReminderKind } from "./booking-reminders";
 import { formatWhenInZone } from "./booking-time";
+import { dueTradesReminder, normalizeTradesSettings } from "./trades";
 
 export type ReminderBooking = {
   id: string;
@@ -23,6 +24,15 @@ export type ReminderBooking = {
   appointmentId: string | null;
   sent24h: boolean;
   sent1h: boolean;
+  sentMorning?: boolean;
+  /** Set for service-call (Trades) bookings: the owner's reminder switches. */
+  trades?: {
+    dayBeforeOn: boolean;
+    morningOfOn: boolean;
+    timeZone: string;
+    businessName: string;
+    policyText: string;
+  };
 };
 
 export type ReminderStore = {
@@ -69,13 +79,24 @@ export async function processBookingReminders(
       }
       startsAt = current;
     }
-    const kind = dueReminder({
-      startsAtMs: Date.parse(startsAt),
-      createdAtMs: Date.parse(booking.createdAt),
-      nowMs,
-      sent24h: booking.sent24h,
-      sent1h: booking.sent1h,
-    });
+    const kind = booking.trades
+      ? dueTradesReminder({
+          startsAtMs: Date.parse(startsAt),
+          createdAtMs: Date.parse(booking.createdAt),
+          nowMs,
+          sentDayBefore: booking.sent24h,
+          sentMorning: Boolean(booking.sentMorning),
+          dayBeforeOn: booking.trades.dayBeforeOn,
+          morningOfOn: booking.trades.morningOfOn,
+          timeZone: booking.trades.timeZone,
+        })
+      : dueReminder({
+          startsAtMs: Date.parse(startsAt),
+          createdAtMs: Date.parse(booking.createdAt),
+          nowMs,
+          sent24h: booking.sent24h,
+          sent1h: booking.sent1h,
+        });
     if (!kind) continue;
     if (!(await store.claim(booking.id, kind))) continue;
     try {
@@ -88,6 +109,9 @@ export async function processBookingReminders(
           whenLabel: formatWhenInZone(startsAt, booking.guestTimezone),
           durationMin: booking.durationMin,
           kind,
+          ...(booking.trades
+            ? { businessName: booking.trades.businessName, policyText: booking.trades.policyText }
+            : {}),
         },
       });
       if (result.sent) summary.sent += 1;
@@ -125,6 +149,7 @@ type Table = { select: (c: string) => Query; update: (r: Row) => Query };
 const COLUMN: Record<ReminderKind, string> = {
   "24h": "reminder_24h_sent_at",
   "1h": "reminder_1h_sent_at",
+  morning: "reminder_morning_sent_at",
 };
 
 export async function runBookingReminderSweep(nowMs = Date.now()): Promise<ReminderSweepSummary> {
@@ -136,7 +161,7 @@ export async function runBookingReminderSweep(nowMs = Date.now()): Promise<Remin
     listCandidates: async (now) => {
       const { data, error } = await table("bookings")
         .select(
-          "id,link_id,guest_name,guest_email,guest_timezone,starts_at,created_at,appointment_id,reminder_24h_sent_at,reminder_1h_sent_at",
+          "id,link_id,user_id,guest_name,guest_email,guest_timezone,starts_at,created_at,appointment_id,reminder_24h_sent_at,reminder_1h_sent_at,reminder_morning_sent_at,service_name,service_duration_min",
         )
         .eq("status", "confirmed")
         // An hour back so a booking the host moved later is still seen.
@@ -150,16 +175,50 @@ export async function runBookingReminderSweep(nowMs = Date.now()): Promise<Remin
       if (rows.length === 0) return [];
       const linkIds = [...new Set(rows.map((r) => String(r["link_id"])))];
       const { data: links, error: linkError } = await table("booking_links")
-        .select("id,title,duration_min")
+        .select("id,title,duration_min,trades")
         .in("id", linkIds);
       if (linkError) throw new Error(linkError.message);
       const byId = new Map(((links as Row[] | null) ?? []).map((l) => [String(l["id"]), l]));
+      // Service-call links follow their owner's reminder switches.
+      const tradesOwners = [
+        ...new Set(
+          rows
+            .filter((r) => byId.get(String(r["link_id"]))?.["trades"] === true)
+            .map((r) => String(r["user_id"])),
+        ),
+      ];
+      const settingsByUser = new Map<string, Row>();
+      if (tradesOwners.length > 0) {
+        const { data: settingRows, error: settingsError } = await table("trades_settings")
+          .select("*")
+          .in("user_id", tradesOwners);
+        if (settingsError) throw new Error(settingsError.message);
+        for (const row of (settingRows as Row[] | null) ?? []) settingsByUser.set(String(row["user_id"]), row);
+      }
       return rows.map((r) => {
         const link = byId.get(String(r["link_id"]));
+        const isTrades = link?.["trades"] === true;
+        const settings = isTrades ? normalizeTradesSettings(settingsByUser.get(String(r["user_id"]))) : null;
         return {
           id: String(r["id"]),
-          linkTitle: String(link?.["title"] ?? "Your booking"),
-          durationMin: Number(link?.["duration_min"] ?? 0),
+          linkTitle: String(
+            (isTrades ? r["service_name"] : null) ?? link?.["title"] ?? "Your booking",
+          ),
+          durationMin: Number(
+            (isTrades ? r["service_duration_min"] : null) ?? link?.["duration_min"] ?? 0,
+          ),
+          sentMorning: Boolean(r["reminder_morning_sent_at"]),
+          ...(settings
+            ? {
+                trades: {
+                  dayBeforeOn: settings.emailDayBefore,
+                  morningOfOn: settings.emailMorningOf,
+                  timeZone: settings.timezone,
+                  businessName: settings.businessName,
+                  policyText: settings.policyText,
+                },
+              }
+            : {}),
           guestName: String(r["guest_name"] ?? ""),
           guestEmail: String(r["guest_email"] ?? ""),
           guestTimezone: (r["guest_timezone"] as string | null) ?? null,

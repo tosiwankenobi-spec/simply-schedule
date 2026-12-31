@@ -1,27 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarCheck2, CalendarX2, Check, ChevronsUpDown, Clock3, Globe2, ShieldCheck } from "lucide-react";
+import { CalendarCheck2, CalendarX2, Clock3, Globe2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TimeZonePicker } from "@/components/TimeZonePicker";
+import { TradesBooking } from "@/components/TradesBooking";
 import { bookPublicSlot, getPublicBookingPage } from "@/lib/release-a.functions";
 import {
   dayKeyInZone,
   detectTimeZone,
   formatDayInZone,
   formatTimeInZone,
-  listTimeZones,
   zoneLabel,
 } from "@/lib/booking-time";
 
@@ -119,6 +111,8 @@ function BookingPage() {
               link.
             </p>
           </section>
+        ) : page.data.trades ? (
+          <TradesBooking token={token} page={page.data.trades} />
         ) : booked ? (
           <section className="mt-6 rounded-2xl bg-ink p-6 text-paper sm:p-8">
             <CalendarCheck2 className="h-7 w-7 text-leaf" />
@@ -267,61 +261,3 @@ function BookingPage() {
   );
 }
 
-
-function TimeZonePicker({
-  value,
-  label,
-  onChange,
-}: {
-  value: string;
-  label: string;
-  onChange: (zone: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const zones = useMemo(() => (open ? listTimeZones() : []), [open]);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          aria-label={`Time zone: ${label}. Change time zone`}
-          className="min-h-10 max-w-full justify-between gap-2 bg-card"
-        >
-          <span className="truncate" data-testid="zone-current">
-            {label}
-          </span>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
-        <Command>
-          <CommandInput placeholder="Search city or region…" />
-          <CommandList>
-            <CommandEmpty>No time zone found.</CommandEmpty>
-            <CommandGroup>
-              {zones.map((zone) => (
-                <CommandItem
-                  key={zone}
-                  value={zone.replace(/_/g, " ")}
-                  onSelect={() => {
-                    onChange(zone);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={`mr-2 h-4 w-4 ${zone === value ? "opacity-100" : "opacity-0"}`}
-                    aria-hidden
-                  />
-                  {zone.replace(/_/g, " ")}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}

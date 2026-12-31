@@ -266,11 +266,12 @@ describe("getting-started checklist on Free", () => {
 });
 
 describe("search engine files", () => {
-  it("lists exactly the five public pages in the sitemap", () => {
+  it("lists exactly the six public pages in the sitemap", () => {
     const locs = [...read("public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([
       "https://verolane.online/",
       "https://verolane.online/pricing",
+      "https://verolane.online/trades",
       "https://verolane.online/support",
       "https://verolane.online/privacy-policy",
       "https://verolane.online/terms",

@@ -36,6 +36,20 @@
       "when": 1798644899689,
       "tag": "0004_batch3_plus_enforced_in_database",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798746489956,
+      "tag": "0005_trades_phase1_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798746592988,
+      "tag": "0006_trades_settings_owner_link",
+      "breakpoints": true
     }
   ]
 }

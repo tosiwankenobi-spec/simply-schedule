@@ -19,3 +19,4 @@
 - Booking reminder emails are sent by the scheduled sweep (src/lib/booking-reminders.server.ts): claim the reminder column first, send with a per-booking idempotency key, release the claim on failure. Why: retries must never send a guest the same email twice.
 
 - Plus checkout uses the saved Stripe prices found by lookup key (`PLUS_PRICE_LOOKUP_KEYS`), never hard-coded price IDs, with adaptive pricing off; the webhook (`applyStripeEvent`) writes Stripe's current copy of the subscription, not the event's. Why: checkout must match the pricing page, and events arrive twice or out of order.
+- A Trades service-call page is an ordinary booking link with `booking_links.trades = true`; its services, travel buffer, branding, reminder switches and policy come from the owner's `trades_settings` row through src/lib/trades.ts, never from the link. Why: existing links must keep working unchanged, and one set of rules drives the page, the slot check and the emails.

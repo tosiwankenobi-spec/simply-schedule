@@ -277,6 +277,7 @@ export type Database = {
           id: string
           title: string
           token_hash: string
+          trades: boolean
           tz_offset_min: number
           user_id: string
           work_end_min: number
@@ -293,6 +294,7 @@ export type Database = {
           id?: string
           title: string
           token_hash: string
+          trades?: boolean
           tz_offset_min?: number
           user_id: string
           work_end_min?: number
@@ -308,6 +310,7 @@ export type Database = {
           id?: string
           title?: string
           token_hash?: string
+          trades?: boolean
           tz_offset_min?: number
           user_id?: string
           work_end_min?: number
@@ -325,6 +328,7 @@ export type Database = {
           ends_at: string
           guest_email: string
           guest_name: string
+          guest_phone: string | null
           guest_timezone: string | null
           id: string
           link_id: string
@@ -335,6 +339,10 @@ export type Database = {
           reminder_1h_sent_at: string | null
           reminder_24h_sent_at: string | null
           reminder_last_error: string | null
+          reminder_morning_sent_at: string | null
+          service_address: string | null
+          service_duration_min: number | null
+          service_name: string | null
           starts_at: string
           status: string
           user_id: string
@@ -349,6 +357,7 @@ export type Database = {
           ends_at: string
           guest_email: string
           guest_name: string
+          guest_phone?: string | null
           guest_timezone?: string | null
           id?: string
           link_id: string
@@ -359,6 +368,10 @@ export type Database = {
           reminder_1h_sent_at?: string | null
           reminder_24h_sent_at?: string | null
           reminder_last_error?: string | null
+          reminder_morning_sent_at?: string | null
+          service_address?: string | null
+          service_duration_min?: number | null
+          service_name?: string | null
           starts_at: string
           status?: string
           user_id: string
@@ -372,6 +385,7 @@ export type Database = {
           ends_at?: string
           guest_email?: string
           guest_name?: string
+          guest_phone?: string | null
           guest_timezone?: string | null
           id?: string
           link_id?: string
@@ -382,6 +396,10 @@ export type Database = {
           reminder_1h_sent_at?: string | null
           reminder_24h_sent_at?: string | null
           reminder_last_error?: string | null
+          reminder_morning_sent_at?: string | null
+          service_address?: string | null
+          service_duration_min?: number | null
+          service_name?: string | null
           starts_at?: string
           status?: string
           user_id?: string
@@ -1460,6 +1478,67 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      trades_settings: {
+        Row: {
+          business_name: string
+          communities: string[]
+          created_at: string
+          email_confirmation: boolean
+          email_day_before: boolean
+          email_morning_of: boolean
+          intro: string
+          logo_url: string | null
+          phone: string | null
+          policy_text: string
+          radius_km: number | null
+          service_area: string
+          templates: NonNullable<Json>
+          timezone: string
+          travel_buffer_min: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_name?: string
+          communities?: string[]
+          created_at?: string
+          email_confirmation?: boolean
+          email_day_before?: boolean
+          email_morning_of?: boolean
+          intro?: string
+          logo_url?: string | null
+          phone?: string | null
+          policy_text?: string
+          radius_km?: number | null
+          service_area?: string
+          templates?: NonNullable<Json>
+          timezone?: string
+          travel_buffer_min?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          business_name?: string
+          communities?: string[]
+          created_at?: string
+          email_confirmation?: boolean
+          email_day_before?: boolean
+          email_morning_of?: boolean
+          intro?: string
+          logo_url?: string | null
+          phone?: string | null
+          policy_text?: string
+          radius_km?: number | null
+          service_area?: string
+          templates?: NonNullable<Json>
+          timezone?: string
+          travel_buffer_min?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       verification_documents: {
         Row: {

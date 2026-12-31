@@ -18,9 +18,13 @@ export interface BookingConfirmationProps {
   /** "Thursday, December 31 at 2:30 PM (CST)" — already in the guest's time zone. */
   whenLabel?: string
   durationMin?: number
+  /** Service-call bookings only. */
+  businessName?: string
+  serviceAddress?: string
+  policyText?: string
 }
 
-const Email = ({ guestName, bookingTitle, whenLabel, durationMin }: BookingConfirmationProps) => (
+const Email = ({ guestName, bookingTitle, whenLabel, durationMin, businessName, serviceAddress, policyText }: BookingConfirmationProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{`Booked: ${bookingTitle ?? 'your booking'}${whenLabel ? ` — ${whenLabel}` : ''}`}</Preview>
@@ -32,15 +36,18 @@ const Email = ({ guestName, bookingTitle, whenLabel, durationMin }: BookingConfi
           {guestName ? `Hi ${guestName},` : 'Hi,'} your time is booked. Here are the details.
         </Text>
         <Section style={card}>
+          {businessName ? <Text style={body}>{businessName}</Text> : null}
           <Text style={title}>{bookingTitle ?? 'Your booking'}</Text>
           {whenLabel ? <Text style={body}>{whenLabel}</Text> : null}
           {durationMin ? <Text style={body}>{`${durationMin} minutes`}</Text> : null}
+          {serviceAddress ? <Text style={body}>{`At: ${serviceAddress}`}</Text> : null}
         </Section>
         <Text style={body}>
           The time above is shown in the time zone you chose when you booked. You will get a
           reminder before it starts. If you can no longer make it, please let the person you booked
           with know.
         </Text>
+        {policyText ? <Text style={body}>{policyText}</Text> : null}
         <Hr style={rule} />
         <Text style={footer}>Sent by Chronos-V on behalf of the person you booked with.</Text>
       </Container>

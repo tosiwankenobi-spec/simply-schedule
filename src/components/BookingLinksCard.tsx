@@ -152,7 +152,7 @@ export function BookingLinksCard() {
                 <span className="font-medium">{link.title}</span>
                 <span className="text-muted-foreground">
                   {" "}
-                  · {link.durationMin} min · {link.bookings} booking
+                  · {link.trades ? "Service calls" : `${link.durationMin} min`} · {link.bookings} booking
                   {link.bookings === 1 ? "" : "s"}
                   {link.expiresAt
                     ? ` · expires ${new Date(link.expiresAt).toLocaleDateString()}`

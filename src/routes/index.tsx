@@ -285,6 +285,7 @@ function LandingPage() {
               [
                 ["Sign in", "/auth"],
                 ["Pricing", "/pricing"],
+                ["For cleaning businesses", "/trades"],
                 ["Privacy policy", "/privacy-policy"],
                 ["Terms of service", "/terms"],
                 ["Support", "/support"],

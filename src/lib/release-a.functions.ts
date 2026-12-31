@@ -19,6 +19,15 @@ import {
 import { validateSplitParts } from "./task-splitting";
 import { bookingDisplayStatus, canMarkNoShow, type BookingDisplayStatus } from "./booking-reminders";
 import { formatWhenInZone, isValidTimeZone } from "./booking-time";
+import {
+  enabledTemplates,
+  normalizeTradesSettings,
+  tradesSlotConfig,
+  validateServiceCallGuest,
+  TRADES_SLOT_STEP_MIN,
+  type PublicTradesPage,
+  type TradesSettings,
+} from "./trades";
 
 // New tables are not in the generated Database types yet; access them through
 // a narrow untyped view instead of weakening types everywhere else.
@@ -213,6 +222,8 @@ const bookingCreateSchema = z.object({
   workEndMin: z.number().int().min(1).max(1440).default(1020),
   tzOffsetMin: z.number().int().min(-900).max(900).default(0),
   expiresInDays: z.number().int().min(1).max(365).default(90),
+  /** A service-call link (Chronos-V for Trades): services, branding and policy come from the Trades settings. */
+  trades: z.boolean().default(false),
 });
 
 export type BookingLinkSummary = {
@@ -223,6 +234,7 @@ export type BookingLinkSummary = {
   expiresAt: string | null;
   createdAt: string;
   bookings: number;
+  trades: boolean;
 };
 
 export const listBookingLinks = createServerFn({ method: "GET" })
@@ -230,7 +242,7 @@ export const listBookingLinks = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<BookingLinkSummary[]> => {
     const links = await rows(
       table(context.supabase, "booking_links")
-        .select("id,title,duration_min,enabled,expires_at,created_at")
+        .select("id,title,duration_min,enabled,expires_at,created_at,trades")
         .eq("user_id", context.userId)
         .order("created_at", { ascending: false }),
     );
@@ -247,6 +259,7 @@ export const listBookingLinks = createServerFn({ method: "GET" })
       expiresAt: (link["expires_at"] as string | null) ?? null,
       createdAt: String(link["created_at"]),
       bookings: counts.get(String(link["id"])) ?? 0,
+      trades: link["trades"] === true,
     }));
   });
 
@@ -270,6 +283,7 @@ export const createBookingLink = createServerFn({ method: "POST" })
         work_start_min: config.workStartMin,
         work_end_min: config.workEndMin,
         tz_offset_min: config.tzOffsetMin,
+        trades: data.trades,
         enabled: true,
         expires_at: new Date(Date.now() + data.expiresInDays * 86400000).toISOString(),
       })
@@ -317,12 +331,22 @@ type LinkRow = {
   user_id: string;
   title: string;
   config: BookingLinkConfig;
+  trades: boolean;
 };
+
+async function loadTradesSettings(userId: string): Promise<TradesSettings> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await table(supabaseAdmin, "trades_settings")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+  return normalizeTradesSettings(data);
+}
 
 async function loadPublicLink(token: string): Promise<LinkRow | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const linkColumns =
-    "id,user_id,title,duration_min,buffer_min,days_ahead,work_start_min,work_end_min,tz_offset_min,enabled,expires_at";
+    "id,user_id,title,duration_min,buffer_min,days_ahead,work_start_min,work_end_min,tz_offset_min,enabled,expires_at,trades";
   let data: Record<string, unknown> | null = null;
   let tokenHash: string | null = null;
   if (isBookingSlug(token)) {
@@ -369,6 +393,7 @@ async function loadPublicLink(token: string): Promise<LinkRow | null> {
     id: String(data["id"]),
     user_id: String(data["user_id"]),
     title: String(data["title"]),
+    trades: data["trades"] === true,
     config: normalizeBookingConfig({
       durationMin: Number(data["duration_min"]),
       bufferMin: Number(data["buffer_min"]),
@@ -407,6 +432,38 @@ export const getPublicBookingPage = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const link = await loadPublicLink(data.token);
     if (!link) return { found: false as const };
+    if (link.trades) {
+      // A service-call page: one set of free times per service, each using
+      // that service's length and the owner's travel buffer.
+      const settings = await loadTradesSettings(link.user_id);
+      const busy = await busyIntervals(link.user_id, link.config);
+      const now = Date.now();
+      const trades: PublicTradesPage = {
+        businessName: settings.businessName,
+        logoUrl: settings.logoUrl,
+        phone: settings.phone,
+        intro: settings.intro,
+        serviceArea: settings.serviceArea,
+        radiusKm: settings.radiusKm,
+        communities: settings.communities,
+        policyText: settings.policyText,
+        travelBufferMin: settings.travelBufferMin,
+        emailReminders: settings.emailDayBefore || settings.emailMorningOf,
+        services: enabledTemplates(settings).map((template) => ({
+          id: template.id,
+          name: template.name,
+          durationMin: template.durationMin,
+          slots: generateBookingSlots(
+            tradesSlotConfig(link.config, template, settings.travelBufferMin),
+            busy,
+            now,
+            120,
+            TRADES_SLOT_STEP_MIN,
+          ).slice(0, 200),
+        })),
+      };
+      return { found: true as const, title: link.title, durationMin: 0, slots: [], trades };
+    }
     const slots = generateBookingSlots(
       link.config,
       await busyIntervals(link.user_id, link.config),
@@ -417,6 +474,7 @@ export const getPublicBookingPage = createServerFn({ method: "POST" })
       title: link.title,
       durationMin: link.config.durationMin,
       slots: slots.slice(0, 200),
+      trades: null,
     };
   });
 
@@ -428,6 +486,10 @@ const bookSchema = z.object({
   note: z.string().max(500).optional(),
   /** The time zone the guest was shown times in (IANA name). */
   guestTimezone: z.string().max(100).optional(),
+  /** Service-call links only. */
+  serviceId: z.string().max(40).optional(),
+  guestPhone: z.string().max(30).optional(),
+  serviceAddress: z.string().max(300).optional(),
 });
 
 export const bookPublicSlot = createServerFn({ method: "POST" })
@@ -439,11 +501,25 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
     if (!Number.isFinite(startsAtMs) || startsAtMs < Date.now() + 60 * 60000) {
       throw new Error("Pick a time at least an hour from now.");
     }
+    // A service call uses the chosen service's length and the travel buffer.
+    let tradesSettings: TradesSettings | null = null;
+    let service: { name: string; durationMin: number } | null = null;
+    if (link.trades) {
+      const problem = validateServiceCallGuest(data);
+      if (problem) throw new Error(problem);
+      tradesSettings = await loadTradesSettings(link.user_id);
+      const template = enabledTemplates(tradesSettings).find((t) => t.id === data.serviceId);
+      if (!template) throw new Error("That service is no longer offered. Pick another.");
+      service = { name: template.name, durationMin: template.durationMin };
+      link.config = tradesSlotConfig(link.config, template, tradesSettings.travelBufferMin);
+    }
     // The slot must be one we would offer right now — no invented times.
     const offered = generateBookingSlots(
       link.config,
       await busyIntervals(link.user_id, link.config),
       Date.now(),
+      120,
+      link.trades ? TRADES_SLOT_STEP_MIN : undefined,
     );
     if (!offered.some((slot) => Date.parse(slot.startsAt) === startsAtMs)) {
       throw new Error("That time was just taken or is no longer offered. Pick another.");
@@ -466,10 +542,11 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
     const { data: appointment, error: apptError } = await table(supabaseAdmin, "appointments")
       .insert({
         user_id: link.user_id,
-        title: `${link.title} — ${data.guestName.trim()}`,
+        title: `${service?.name ?? link.title} — ${data.guestName.trim()}`,
         notes: `Booked via private link by ${data.guestName.trim()} <${data.guestEmail.trim()}>.${
-          data.note?.trim() ? `\n${data.note.trim()}` : ""
-        }`,
+          service ? `\nPhone: ${(data.guestPhone ?? "").trim()}` : ""
+        }${data.note?.trim() ? `\n${data.note.trim()}` : ""}`,
+        ...(service ? { location: (data.serviceAddress ?? "").trim() } : {}),
         starts_at: new Date(startsAtMs).toISOString(),
         ends_at: endsAt,
         source: "booking-link",
@@ -489,6 +566,14 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
       guest_timezone: guestTimezone,
       starts_at: new Date(startsAtMs).toISOString(),
       ends_at: endsAt,
+      ...(service
+        ? {
+            guest_phone: (data.guestPhone ?? "").trim(),
+            service_address: (data.serviceAddress ?? "").trim(),
+            service_name: service.name,
+            service_duration_min: service.durationMin,
+          }
+        : {}),
       })
       .select("id")
       .single();
@@ -503,17 +588,30 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
     // Confirmation email to the guest, from the app's own sender. The booking
     // stands even when the email cannot be sent; the outcome is recorded.
     const bookingId = booking?.["id"] ? String(booking["id"]) : null;
-    let confirmationEmail: "sent" | "suppressed" | "failed" = "failed";
-    if (bookingId) {
+    let confirmationEmail: "sent" | "suppressed" | "failed" | "off" = "failed";
+    if (bookingId && tradesSettings && !tradesSettings.emailConfirmation) {
+      // The business turned confirmation emails off: none is sent.
+      confirmationEmail = "off";
+      await table(supabaseAdmin, "bookings")
+        .update({ confirmation_email_state: "off", confirmation_email_at: new Date().toISOString() })
+        .eq("id", bookingId);
+    } else if (bookingId) {
       try {
         const { sendTemplateEmail } = await import("./email-templates/send-email");
         const zone = guestTimezone;
         const result = await sendTemplateEmail("booking-confirmation", data.guestEmail.trim(), {
           templateData: {
             guestName: data.guestName.trim(),
-            bookingTitle: link.title,
+            bookingTitle: service?.name ?? link.title,
             whenLabel: formatWhenInZone(new Date(startsAtMs).toISOString(), zone),
             durationMin: link.config.durationMin,
+            ...(tradesSettings
+              ? {
+                  businessName: tradesSettings.businessName,
+                  serviceAddress: (data.serviceAddress ?? "").trim(),
+                  policyText: tradesSettings.policyText,
+                }
+              : {}),
           },
           idempotencyKey: `booking-confirmation-${bookingId}`,
         });
@@ -534,7 +632,7 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
     try {
       const { sendWebPushToUser } = await import("./web-push.server");
       await sendWebPushToUser(link.user_id, {
-        title: `New booking: ${link.title}`,
+        title: `New booking: ${service?.name ?? link.title}`,
         body: `${data.guestName.trim()} booked ${new Date(startsAtMs).toLocaleString()}.`,
         url: "/today",
       });
@@ -545,8 +643,10 @@ export const bookPublicSlot = createServerFn({ method: "POST" })
       ok: true,
       startsAt: new Date(startsAtMs).toISOString(),
       endsAt,
-      title: link.title,
+      title: service?.name ?? link.title,
+      durationMin: link.config.durationMin,
       confirmationEmailSent: confirmationEmail === "sent",
+      confirmationEmailOff: confirmationEmail === "off",
     };
   });
 

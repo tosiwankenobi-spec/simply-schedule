@@ -17,6 +17,7 @@ import {
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { SyncCentre } from "@/components/SyncCentre";
 import { BookingLinksCard } from "@/components/BookingLinksCard";
+import { TradesSettingsCard } from "@/components/TradesSettingsCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -211,6 +212,10 @@ function SettingsPage() {
 
         <section id="booking-links" className="mt-6 scroll-mt-6" aria-label="Private booking links">
           <BookingLinksCard />
+        </section>
+
+        <section id="trades" className="mt-6 scroll-mt-6" aria-label="Chronos-V for Trades">
+          <TradesSettingsCard />
         </section>
 
         <div className="mt-9 space-y-10 pb-12">

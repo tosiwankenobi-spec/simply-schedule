@@ -36,7 +36,8 @@ export function normalizeBookingConfig(
   let workEndMin = clamp(input.workEndMin, DEFAULT_BOOKING_CONFIG.workEndMin, 1, 1440);
   if (workEndMin <= workStartMin) workEndMin = Math.min(1440, workStartMin + 60);
   return {
-    durationMin: clamp(input.durationMin, 30, 10, 240),
+    // Up to 8 hours: service calls (for example a move-out clean) run long.
+    durationMin: clamp(input.durationMin, 30, 10, 480),
     bufferMin: clamp(input.bufferMin, 10, 0, 120),
     daysAhead: clamp(input.daysAhead, 14, 1, 60),
     workStartMin,
@@ -54,10 +55,13 @@ export function generateBookingSlots(
   busy: BusyInterval[],
   nowMs: number,
   minNoticeMin = 120,
+  /** Minutes between offered start times; by default one slot after another. */
+  stepOverrideMin?: number,
 ): BookingSlot[] {
   const cfg = normalizeBookingConfig(config);
   const slots: BookingSlot[] = [];
-  const stepMin = cfg.durationMin + cfg.bufferMin;
+  const stepMin =
+    stepOverrideMin && stepOverrideMin >= 5 ? Math.round(stepOverrideMin) : cfg.durationMin + cfg.bufferMin;
   const earliest = nowMs + minNoticeMin * 60000;
 
   // Local midnight (creator clock) for today, as a UTC instant.

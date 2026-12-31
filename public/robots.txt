@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /$
 Allow: /pricing
+Allow: /trades
 Allow: /support
 Allow: /privacy-policy
 Allow: /terms

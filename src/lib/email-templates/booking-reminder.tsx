@@ -19,12 +19,16 @@ export interface BookingReminderProps {
   whenLabel?: string
   durationMin?: number
   /** "24h" or "1h" */
-  kind?: '24h' | '1h'
+  kind?: '24h' | '1h' | 'morning'
+  /** Service-call bookings only. */
+  businessName?: string
+  policyText?: string
 }
 
-const lead = (kind?: string) => (kind === '1h' ? 'starts in about an hour' : 'is coming up tomorrow')
+const lead = (kind?: string) =>
+  kind === '1h' ? 'starts in about an hour' : kind === 'morning' ? 'is today' : 'is coming up tomorrow'
 
-const Email = ({ guestName, bookingTitle, whenLabel, durationMin, kind }: BookingReminderProps) => (
+const Email = ({ guestName, bookingTitle, whenLabel, durationMin, kind, businessName, policyText }: BookingReminderProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{`Reminder: ${bookingTitle ?? 'your booking'} ${lead(kind)}`}</Preview>
@@ -32,12 +36,13 @@ const Email = ({ guestName, bookingTitle, whenLabel, durationMin, kind }: Bookin
       <Container style={container}>
         <Text style={brand}>Chronos-V</Text>
         <Heading style={heading}>
-          {kind === '1h' ? 'Starting in about an hour' : 'A reminder for tomorrow'}
+          {kind === '1h' ? 'Starting in about an hour' : kind === 'morning' ? 'A reminder for today' : 'A reminder for tomorrow'}
         </Heading>
         <Text style={body}>
           {guestName ? `Hi ${guestName},` : 'Hi,'} this is a reminder that your booking {lead(kind)}.
         </Text>
         <Section style={card}>
+          {businessName ? <Text style={body}>{businessName}</Text> : null}
           <Text style={title}>{bookingTitle ?? 'Your booking'}</Text>
           {whenLabel ? <Text style={body}>{whenLabel}</Text> : null}
           {durationMin ? <Text style={body}>{`${durationMin} minutes`}</Text> : null}
@@ -46,6 +51,7 @@ const Email = ({ guestName, bookingTitle, whenLabel, durationMin, kind }: Bookin
           The time above is shown in the time zone you chose when you booked. If you can no longer
           make it, please let the person you booked with know.
         </Text>
+        {policyText ? <Text style={body}>{policyText}</Text> : null}
         <Hr style={rule} />
         <Text style={footer}>Sent by Chronos-V on behalf of the person you booked with.</Text>
       </Container>
@@ -58,7 +64,9 @@ export const template = {
   subject: (data: Record<string, any>) =>
     data['kind'] === '1h'
       ? `Starting soon: ${data['bookingTitle'] ?? 'your booking'}`
-      : `Reminder for tomorrow: ${data['bookingTitle'] ?? 'your booking'}`,
+      : data['kind'] === 'morning'
+        ? `Today: ${data['bookingTitle'] ?? 'your booking'}`
+        : `Reminder for tomorrow: ${data['bookingTitle'] ?? 'your booking'}`,
   displayName: 'Booking reminder (guest)',
   previewData: {
     guestName: 'Sam',

@@ -4,7 +4,8 @@
  * about an hour before.
  */
 
-export type ReminderKind = "24h" | "1h";
+/** "morning" is the morning-of reminder used by service-call (Trades) bookings. */
+export type ReminderKind = "24h" | "1h" | "morning";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
