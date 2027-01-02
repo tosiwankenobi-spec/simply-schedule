@@ -413,6 +413,9 @@ async function busyIntervals(userId: string, config: BookingLinkConfig): Promise
     table(supabaseAdmin, "appointments")
       .select("starts_at,ends_at")
       .eq("user_id", userId)
+      // All-day markers (holidays, birthdays) belong to a date, not to clock
+      // hours, so they never block a bookable time.
+      .eq("is_all_day", false)
       .gte("starts_at", new Date(now - 86400000).toISOString())
       .lte("starts_at", horizon),
   );

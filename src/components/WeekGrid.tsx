@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { addDays, format, isSameDay, startOfWeek } from "date-fns";
+import { localDateKey, occursOnDay } from "@/lib/all-day";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Lock, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -124,7 +125,7 @@ export function WeekGrid({
             <div className="grid grid-cols-[48px_repeat(7,1fr)] border-b border-border bg-secondary/40">
               <div className="px-1 py-1 text-right text-[10px] text-muted-foreground">all‑day</div>
               {days.map((day) => {
-                const dayAllDay = allDay.filter((a) => isSameDay(eventStart(a), day));
+                const dayAllDay = allDay.filter((a) => occursOnDay(a, localDateKey(day)));
                 return (
                   <div key={day.toISOString()} className="min-h-7 border-l border-border p-1">
                     {dayAllDay.map((a) => (

@@ -6,6 +6,7 @@
  * and a persisted sync activity log.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { googleEventTimes, googleTimePayload } from "@/lib/all-day";
 import {
   buildSyncStateRow,
   deriveNeedsReauth,
@@ -362,36 +363,34 @@ export async function listCalendars(
 /* ------------------------------------------------------------------ */
 
 function eventToRow(ev: CalendarEvent) {
-  const startsRaw = ev.start?.dateTime ?? ev.start?.date ?? null;
-  const endsRaw = ev.end?.dateTime ?? ev.end?.date ?? null;
-  if (!startsRaw) return null;
-  const starts = new Date(startsRaw);
-  if (Number.isNaN(starts.getTime())) return null;
-  const ends = endsRaw ? new Date(endsRaw) : null;
+  // Date-only (all-day) events keep their calendar date; see src/lib/all-day.ts.
+  const times = googleEventTimes(ev.start, ev.end);
+  if (!times) return null;
   return {
     title: (ev.summary ?? "(untitled event)").slice(0, 200),
-    starts_at: starts.toISOString(),
-    ends_at: ends && !Number.isNaN(ends.getTime()) ? ends.toISOString() : null,
+    ...times,
     location: ev.location ? ev.location.slice(0, 300) : null,
     notes: ev.description ? ev.description.slice(0, 2000) : null,
   };
 }
 
-function rowToEvent(row: {
-  title: string;
-  starts_at: string;
-  ends_at: string | null;
-  location: string | null;
-  notes: string | null;
-}): Json {
-  const start = new Date(row.starts_at);
-  const end = row.ends_at ? new Date(row.ends_at) : new Date(start.getTime() + 30 * 60000);
+function rowToEvent(
+  row: {
+    title: string;
+    starts_at: string;
+    ends_at: string | null;
+    location: string | null;
+    notes: string | null;
+    is_all_day?: boolean | null;
+    timezone?: string | null;
+  },
+  opts: { patch?: boolean } = {},
+): Json {
   return {
     summary: row.title,
     description: row.notes ?? undefined,
     location: row.location ?? undefined,
-    start: { dateTime: start.toISOString() },
-    end: { dateTime: end.toISOString() },
+    ...googleTimePayload(row, opts),
   };
 }
 
@@ -783,7 +782,7 @@ async function push(
   // 2. Local appointments not yet on any calendar.
   const { data: fresh } = await supabase
     .from("appointments")
-    .select("id, title, starts_at, ends_at, location, notes")
+    .select("id, title, starts_at, ends_at, location, notes, is_all_day, timezone")
     .eq("user_id", userId)
     .is("calendar_event_id", null)
     .neq("source", "calendar_import")
@@ -833,7 +832,7 @@ async function push(
   const { data: linked } = await supabase
     .from("appointments")
     .select(
-      "id, title, starts_at, ends_at, location, notes, calendar_event_id, calendar_id, updated_at, last_synced_at",
+      "id, title, starts_at, ends_at, location, notes, is_all_day, timezone, calendar_event_id, calendar_id, updated_at, last_synced_at",
     )
     .eq("user_id", userId)
     .not("calendar_event_id", "is", null)
@@ -852,7 +851,7 @@ async function push(
       const { status, json } = await calFetch(
         `/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(row.calendar_event_id!)}`,
         k,
-        { method: "PATCH", body: rowToEvent(row) },
+        { method: "PATCH", body: rowToEvent(row, { patch: true }) },
         onRetry,
       );
       if (status === 404 || status === 410) {

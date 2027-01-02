@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { isSameDay } from "date-fns";
+import { displayEnd, displayStart, localDateKey, occursOnDay } from "@/lib/all-day";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -92,18 +92,24 @@ export function isMovable(e: ScheduleEvent) {
   return !e.is_household_shared && e.commitment_type === "flexible" && !e.is_all_day;
 }
 
+/** All-day events resolve to their own calendar date, never a shifted instant. */
 export function eventStart(e: ScheduleEvent) {
-  return new Date(e.starts_at);
+  return displayStart(e);
 }
 
 export function eventEnd(e: ScheduleEvent) {
-  return e.ends_at
-    ? new Date(e.ends_at)
-    : new Date(eventStart(e).getTime() + e.duration_min * 60000);
+  return displayEnd(e) ?? new Date(eventStart(e).getTime() + e.duration_min * 60000);
 }
 
 export function eventsOnDay(events: ScheduleEvent[], day: Date) {
-  return events.filter((e) => isSameDay(eventStart(e), day));
+  const key = localDateKey(day);
+  return events
+    .filter((e) => occursOnDay(e, key))
+    .sort(
+      (a, b) =>
+        Number(b.is_all_day) - Number(a.is_all_day) ||
+        eventStart(a).getTime() - eventStart(b).getTime(),
+    );
 }
 
 export function upcomingEvents(events: ScheduleEvent[], from: Date) {

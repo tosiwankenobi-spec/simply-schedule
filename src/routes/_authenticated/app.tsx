@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { format, isToday, isTomorrow, isPast, startOfDay, addDays } from "date-fns";
+import { format, isToday, isTomorrow, isPast, addDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { parseAppointmentWithAI } from "@/lib/appointments.functions";
 import {
@@ -42,6 +42,14 @@ import { CapacityForecast } from "@/components/CapacityForecast";
 import { PlusGate } from "@/components/PlusGate";
 import { WeekGrid } from "@/components/WeekGrid";
 import { useScheduleEvents } from "@/lib/schedule-hub";
+import {
+  compareForDisplay,
+  dayFromKey,
+  displayEnd,
+  displayStart,
+  eventDayKey,
+  timeRangeLabel,
+} from "@/lib/all-day";
 import { SyncAlert } from "@/components/SyncAlert";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { useSync } from "@/components/SyncProvider";
@@ -62,6 +70,8 @@ type Appointment = {
   starts_at: string;
   ends_at: string | null;
   source: string;
+  is_all_day: boolean;
+  timezone: string | null;
 };
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -159,8 +169,10 @@ function AppPage() {
 
   const { upcoming, past } = useMemo(() => {
     const list = appts ?? [];
-    const upcoming = list.filter((a) => !isPast(new Date(a.ends_at ?? a.starts_at)));
-    const past = list.filter((a) => isPast(new Date(a.ends_at ?? a.starts_at))).reverse();
+    const over = (a: Appointment) => isPast(displayEnd(a) ?? displayStart(a));
+    const sorted = [...list].sort(compareForDisplay);
+    const upcoming = sorted.filter((a) => !over(a));
+    const past = sorted.filter(over).reverse();
     return { upcoming, past };
   }, [appts]);
 
@@ -380,7 +392,8 @@ function GroupedList({
   const groups = useMemo(() => {
     const map = new Map<string, Appointment[]>();
     for (const a of items) {
-      const key = startOfDay(new Date(a.starts_at)).toISOString();
+      // All-day items are filed under their own calendar date.
+      const key = eventDayKey(a);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(a);
     }
@@ -390,7 +403,7 @@ function GroupedList({
   return (
     <div className="space-y-8">
       {groups.map(([key, list]) => {
-        const d = new Date(key);
+        const d = dayFromKey(key);
         const label = isToday(d) ? "Today" : isTomorrow(d) ? "Tomorrow" : format(d, "EEEE, MMM d");
         return (
           <div key={key}>
@@ -417,8 +430,6 @@ function AppointmentCard({
   appt: Appointment;
   onDelete: (id: string) => void;
 }) {
-  const start = new Date(appt.starts_at);
-  const end = appt.ends_at ? new Date(appt.ends_at) : null;
   return (
     <li className="group rounded-xl border border-border bg-card px-5 py-4 transition-colors hover:border-accent/60">
       <div className="flex items-start justify-between gap-3">
@@ -434,8 +445,7 @@ function AppointmentCard({
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
-              {format(start, "h:mm a")}
-              {end ? ` – ${format(end, "h:mm a")}` : ""}
+              {timeRangeLabel(appt, (d) => format(d, "h:mm a"))}
             </span>
             {appt.location && (
               <span className="inline-flex items-center gap-1.5">
